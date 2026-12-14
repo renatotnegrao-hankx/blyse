@@ -24,7 +24,8 @@ export function friendlyError(err: unknown, fallback = 'Não foi possível concl
   if (e.code && AUTH_MESSAGES[e.code]) return AUTH_MESSAGES[e.code]!;
   if (e.code === 'permission-denied' || e.code === 'functions/permission-denied') return 'Você não tem permissão para esta ação.';
   if (e.code === 'unavailable' || e.code === 'functions/unavailable') return 'Serviço indisponível no momento. Tente novamente.';
-  return fallback;
+  const code = e.code?.replace(/^functions\//, '');
+  return code ? `${fallback} (código: ${code})` : fallback;
 }
 
 export type ActionState = { ok: boolean; message: string | null; fieldErrors?: Record<string, string> };
