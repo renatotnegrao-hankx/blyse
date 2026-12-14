@@ -57,7 +57,7 @@ jobs:
         # Funções "callable" precisam aceitar requisições do navegador (o login é verificado
         # dentro de cada função). O Firebase só aplica isso na criação; aqui garantimos sempre.
         run: |
-          for f in updateCompanySchedule saveProfessional getAvailability createAppointment updateAppointment changeAppointmentStatus addTimeOff removeTimeOff publicCompany publicAvailability publicBook createCompany updateCompany createInvitation revokeInvitation invitationPreview acceptInvitation updateMember setMemberPermission completeSignup; do
+          for f in updateCompanySchedule saveProfessional getAvailability createAppointment updateAppointment changeAppointmentStatus addTimeOff removeTimeOff publicCompany publicAvailability publicBook createCompany updateCompany createInvitation revokeInvitation invitationPreview acceptInvitation updateMember setMemberPermission completeSignup cashOpen cashMove cashClose checkout refund saveFinanceEntry settleFinanceEntry cancelFinanceEntry closeCommissionPeriod saveCommissionSettings; do
             svc=$(echo "$f" | tr '[:upper:]' '[:lower:]')
             gcloud run services add-iam-policy-binding "$svc" --region southamerica-east1 --project "$PROJECT_ID" \
               --member=allUsers --role=roles/run.invoker --quiet >/dev/null
