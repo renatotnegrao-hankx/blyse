@@ -48,7 +48,7 @@
     }
   },
   "hosting": {
-    "public": "../apps/web/out",
+    "public": "public",
     "cleanUrls": true,
     "trailingSlash": false,
     "ignore": [

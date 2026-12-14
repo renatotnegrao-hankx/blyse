@@ -12,7 +12,7 @@
 | Plano Blaze | ✅ ativo, com orçamento configurado |
 | Storage | ✅ bucket `blyse-1eb55.firebasestorage.app` em southamerica-east1, modo produção |
 | Publicação automática | `.github/workflows/deploy.yml`: após o CI passar no `main`, publica regras, índices, Storage e Functions. Autenticação sem chave (Workload Identity Federation) — configurada uma vez por `firebase/setup/github-deploy-setup.sh` no Cloud Shell |
-| Site (painel) | **https://blyse-1eb55.web.app** — Firebase Hosting. O `deploy.yml` gera a exportação estática do Next.js (`apps/web/out`) e publica junto com o resto. Endereços antigos `/convite/<token>` e `/agendar/<slug>` são redirecionados para `?t=` / `?s=` |
+| Site (painel) | **https://blyse-1eb55.web.app** — Firebase Hosting. O `deploy.yml` gera a exportação estática do Next.js (`apps/web/out`, copiada para `firebase/public`) e publica junto com o resto. Endereços antigos `/convite/<token>` e `/agendar/<slug>` são redirecionados para `?t=` / `?s=` |
 | App Android | `.github/workflows/android.yml`: após o CI passar no `main` (ou manualmente), registra o app `br.com.blyse.app` no Firebase se preciso, gera `lib/firebase_options.dart`, a pasta `android/` e o **AAB assinado** (artefato `blyse-android-aab`, 90 dias; símbolos de ofuscação em `blyse-android-simbolos`, 1 ano). versionCode = número da execução |
 | Chave de upload Android | Gerada em 14/12/2026 (alias `blyse-upload`, SHA-1 `66:4E:7D:E2:90:E8:6B:4B:5C:98:F3:EC:D1:9F:41:C8:E1:7F:C0:BD`). Fica nos segredos `ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD` do GitHub; cópia de segurança com a responsável pelo projeto — **nunca no repositório** |
 | App iOS | ⏳ pendente (conta Apple Developer, app no Firebase, assinatura) |
