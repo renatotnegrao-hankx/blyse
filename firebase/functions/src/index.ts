@@ -6,7 +6,6 @@
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firestore';
 import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
-import * as functionsV1 from 'firebase-functions/v1';
 import type { Role } from './catalog.generated';
 import {
   BlyError, INVITE_TTL_MS, changedKeys, checkInvite, checkSetPermission, checkUpdateMember, effectivePerms,
@@ -245,18 +244,6 @@ export const completeSignup = callable(async (req) => {
   }, { merge: true });
   if (fullName) await getAuth().updateUser(user.uid, { displayName: fullName });
   return { ok: true };
-});
-
-/** Cria o perfil pessoal quando a conta é criada no Firebase Auth. */
-export const onUserCreated = functionsV1.region(REGION).auth.user().onCreate(async (u) => {
-  // create-if-absent: completeSignup pode ter rodado antes deste gatilho
-  await db.runTransaction(async (tx) => {
-    const ref = db.doc(`users/${u.uid}`);
-    const snap = await tx.get(ref);
-    const base = { email: (u.email ?? '').toLowerCase(), createdAt: FieldValue.serverTimestamp() };
-    if (snap.exists) tx.update(ref, base);
-    else tx.create(ref, { ...base, fullName: (u.displayName ?? '').slice(0, 120), phone: null, avatarPath: null, acceptedTermsVersion: null, acceptedTermsAt: null, updatedAt: FieldValue.serverTimestamp() });
-  });
 });
 
 /** Mantém o nome exibido na equipe igual ao perfil da pessoa. */
