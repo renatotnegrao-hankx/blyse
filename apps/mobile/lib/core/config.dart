@@ -1,15 +1,15 @@
-/// Configuração injetada no build:
-/// `flutter run --dart-define-from-file=env/dev.json` (veja env/example.json).
+/// Configuração do app. As chaves do Firebase ficam em lib/firebase_options.dart
+/// (gerado pelo `flutterfire configure`).
 abstract final class AppConfig {
-  static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  static const supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
-  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://painel.blyse.app');
+  /// Região das Cloud Functions (São Paulo).
+  static const functionsRegion = 'southamerica-east1';
 
-  /// Esquema de deep link para retorno de e-mails (confirmação e nova senha).
-  static const authRedirect = 'io.blyse.app://login-callback';
+  /// Endereço do painel web (links de convite e termos).
+  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://painel.blyse.app');
 
   /// Versão vigente dos Termos/Política (manter igual a apps/web/src/lib/legal.ts).
   static const termsVersion = '2026-12-rascunho';
 
-  static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
+  /// `--dart-define=USE_EMULATORS=true` aponta para os emuladores locais.
+  static const useEmulators = bool.fromEnvironment('USE_EMULATORS');
 }

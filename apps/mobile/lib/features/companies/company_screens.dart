@@ -17,23 +17,6 @@ class CompanySelectScreen extends ConsumerStatefulWidget {
 }
 
 class _CompanySelectScreenState extends ConsumerState<CompanySelectScreen> {
-  bool _termsRecorded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Primeiro acesso após confirmar o e-mail: registra o aceite dos termos.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (_termsRecorded) return;
-      _termsRecorded = true;
-      try {
-        await ref.read(authRepositoryProvider).recordTermsAcceptance();
-      } catch (_) {
-        // não bloqueia o uso; será tentado novamente no próximo acesso
-      }
-    });
-  }
-
   void _open(MyCompany c) {
     ref.read(currentCompanyIdProvider.notifier).state = c.companyId;
     context.go('/app');
@@ -54,7 +37,7 @@ class _CompanySelectScreenState extends ConsumerState<CompanySelectScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(myCompaniesProvider.future),
+          onRefresh: () async => ref.invalidate(myCompaniesProvider),
           child: ListView(
             padding: const EdgeInsets.all(BlyseSpace.s5),
             children: [

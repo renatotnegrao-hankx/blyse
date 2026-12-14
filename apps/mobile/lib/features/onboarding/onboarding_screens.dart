@@ -25,8 +25,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _decide() async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
-    final loggedIn = ref.read(supabaseProvider).auth.currentSession != null;
-    context.go(loggedIn ? '/empresas' : '/apresentacao');
+    final user = ref.read(firebaseAuthProvider).currentUser;
+    context.go(user == null ? '/apresentacao' : (user.emailVerified ? '/empresas' : '/verifique-email'));
   }
 
   @override
@@ -110,7 +110,7 @@ class NotFoundScreen extends StatelessWidget {
       ]);
 }
 
-/// Exibida quando o app foi compilado sem as variáveis do Supabase.
+/// Exibida enquanto lib/firebase_options.dart não foi gerado.
 class ConfigPendingApp extends StatelessWidget {
   const ConfigPendingApp({super.key});
   @override
@@ -121,7 +121,7 @@ class ConfigPendingApp extends StatelessWidget {
           Gap(BlyseSpace.s6),
           BlyseBanner(
             tone: BannerTone.warning,
-            message: 'Configuração pendente: compile com --dart-define-from-file=env/dev.json contendo SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY (veja env/example.json).',
+            message: 'Configuração pendente: rode "flutterfire configure" na pasta apps/mobile para conectar o app ao projeto Firebase.',
           ),
         ]),
       );

@@ -8,3 +8,8 @@ apps/mobile/.dart_tool/
 apps/mobile/build/
 apps/mobile/env/*.json
 !apps/mobile/env/example.json
+firebase/functions/lib/
+firebase/**/node_modules/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

@@ -1,31 +1,35 @@
-import type { Metadata } from 'next';
+'use client';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect } from 'react';
 import { Building2, ChevronRight, Plus } from 'lucide-react';
-import { Alert, Badge, EmptyState, Logo } from '@/components/ui';
-import { getMyCompanies } from '@/lib/data';
+import { signOut } from 'firebase/auth';
+import { Alert, Badge, EmptyState, Logo, Skeleton } from '@/components/ui';
+import { requireFb } from '@/lib/firebase';
 import { ROLE_LABEL } from '@/lib/nav';
+import { RequireAuth, useMyCompanies, useSession } from '@/lib/session';
+import { friendlyError } from '@/lib/errors';
 
-export const metadata: Metadata = { title: 'Selecionar empresa' };
+function Companies() {
+  const { user } = useSession();
+  const { loading, error, companies } = useMyCompanies();
+  const router = useRouter();
+  const trocar = useSearchParams().get('trocar');
 
-export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ senha?: string; trocar?: string }> }) {
-  const { senha, trocar } = await searchParams;
-  const { user, companies } = await getMyCompanies();
   // Com uma única empresa, vai direto para o painel (exceto se pediu para trocar)
-  if (companies.length === 1 && !trocar && !senha) redirect(`/app/${companies[0]!.company_id}`);
+  useEffect(() => {
+    if (!loading && companies.length === 1 && !trocar) router.replace(`/app/${companies[0]!.companyId}`);
+  }, [loading, companies, trocar, router]);
 
-  const name = (user.user_metadata?.full_name as string | undefined)?.split(' ')[0];
+  const name = user?.displayName?.split(' ')[0];
   return (
     <main className="bl-auth-main" style={{ minHeight: '100dvh', background: 'var(--bl-neutral-bg)' }}>
       <div className="bl-auth-card" style={{ maxWidth: 520 }}>
         <div className="bl-row">
           <Logo size={30} />
           <span className="bl-spacer" />
-          <form action="/auth/sair" method="post">
-            <button className="bl-btn bl-btn--ghost bl-btn--sm" type="submit">Sair</button>
-          </form>
+          <button className="bl-btn bl-btn--ghost bl-btn--sm" onClick={() => signOut(requireFb().auth).then(() => router.replace('/entrar'))}>Sair</button>
         </div>
-        {senha && <Alert tone="success">Senha alterada com sucesso.</Alert>}
         <div className="bl-stack-sm">
           <h1 className="bl-h1">{name ? `Olá, ${name}!` : 'Olá!'}</h1>
           <p className="bl-muted" style={{ margin: 0 }}>
@@ -33,7 +37,10 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
           </p>
         </div>
 
-        {companies.length === 0 ? (
+        {error ? <Alert tone="danger">{friendlyError(error, 'Não foi possível carregar suas empresas.')}</Alert> : null}
+        {loading ? (
+          <div className="bl-stack-sm"><Skeleton height={80} /><Skeleton height={80} /></div>
+        ) : companies.length === 0 ? (
           <div className="bl-card">
             <EmptyState
               icon={<Building2 size={26} />}
@@ -45,13 +52,13 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         ) : (
           <nav className="bl-stack-sm" aria-label="Suas empresas">
             {companies.map((c) => (
-              <Link key={c.company_id} href={`/app/${c.company_id}`} className="bl-company">
-                <span className="bl-company-logo" aria-hidden>{c.trade_name.slice(0, 1).toUpperCase()}</span>
+              <Link key={c.companyId} href={`/app/${c.companyId}`} className="bl-company">
+                <span className="bl-company-logo" aria-hidden>{c.companyName.slice(0, 1).toUpperCase()}</span>
                 <span className="bl-stack-sm" style={{ gap: 2, flex: 1 }}>
-                  <strong>{c.trade_name}</strong>
+                  <strong>{c.companyName}</strong>
                   <span className="bl-row" style={{ gap: 6 }}>
                     <Badge tone={c.role === 'owner' ? 'brand' : 'neutral'}>{ROLE_LABEL[c.role]}</Badge>
-                    {c.kind === 'autonomous' && <Badge>Autônomo</Badge>}
+                    {c.companyKind === 'autonomous' && <Badge>Autônomo</Badge>}
                   </span>
                 </span>
                 <ChevronRight size={20} className="bl-muted" aria-hidden />
@@ -64,5 +71,13 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
         )}
       </div>
     </main>
+  );
+}
+
+export default function CompaniesPage() {
+  return (
+    <RequireAuth>
+      <Suspense><Companies /></Suspense>
+    </RequireAuth>
   );
 }

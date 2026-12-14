@@ -14,7 +14,7 @@ enum MemberRole {
 
 enum CompanyKind { establishment, autonomous }
 
-/// Empresa à qual o usuário logado tem acesso (RPC my_companies).
+/// Vínculo do usuário logado com uma empresa (documento companies/{id}/members/{uid}).
 final class MyCompany {
   const MyCompany({
     required this.companyId,
@@ -22,18 +22,20 @@ final class MyCompany {
     required this.slug,
     required this.kind,
     required this.role,
+    required this.status,
     required this.isProfessional,
-    required this.membershipId,
+    required this.perms,
   });
 
-  factory MyCompany.fromJson(Map<String, dynamic> j) => MyCompany(
-        companyId: j['company_id'] as String,
-        tradeName: j['trade_name'] as String,
-        slug: j['slug'] as String,
-        kind: j['kind'] == 'autonomous' ? CompanyKind.autonomous : CompanyKind.establishment,
-        role: MemberRole.parse(j['role'] as String),
-        isProfessional: j['is_professional'] as bool? ?? false,
-        membershipId: j['membership_id'] as String,
+  factory MyCompany.fromMember(String companyId, Map<String, dynamic> j) => MyCompany(
+        companyId: companyId,
+        tradeName: j['companyName'] as String? ?? '',
+        slug: j['companySlug'] as String? ?? '',
+        kind: j['companyKind'] == 'autonomous' ? CompanyKind.autonomous : CompanyKind.establishment,
+        role: MemberRole.parse(j['role'] as String? ?? ''),
+        status: j['status'] as String? ?? 'suspended',
+        isProfessional: j['isProfessional'] as bool? ?? false,
+        perms: ((j['perms'] as List<dynamic>?) ?? const []).cast<String>().toSet(),
       );
 
   final String companyId;
@@ -41,14 +43,20 @@ final class MyCompany {
   final String slug;
   final CompanyKind kind;
   final MemberRole role;
+  final String status;
   final bool isProfessional;
-  final String membershipId;
+  final Set<String> perms;
+
+  bool get isActive => status == 'active';
+
+  /// Indicação para a interface; quem decide são as Security Rules e as Functions.
+  bool can(String permission) => role == MemberRole.owner || perms.contains(permission);
 
   @override
-  bool operator ==(Object other) => other is MyCompany && other.companyId == companyId && other.role == role;
+  bool operator ==(Object other) => other is MyCompany && other.companyId == companyId && other.role == role && other.status == status;
 
   @override
-  int get hashCode => Object.hash(companyId, role);
+  int get hashCode => Object.hash(companyId, role, status);
 }
 
 const specialties = <(String, String)>[

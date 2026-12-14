@@ -1,60 +1,69 @@
-# Manual de implantação (Fase 1)
+# Manual de implantação (Firebase)
 
-## 1. Supabase
+## 1. Criar o projeto Firebase (uma vez, ~5 min)
 
-1. Libere espaço no plano (pause um projeto gratuito ou assine um plano pago) e crie o projeto **Blyse** na região **South America (São Paulo) — sa-east-1**.
-2. Aplique as migrações, em ordem:
-   ```bash
-   npx supabase link --project-ref <ref-do-projeto>
-   npx supabase db push            # aplica supabase/migrations/*
-   ```
-   (Ou cole cada arquivo de `supabase/migrations` no SQL Editor, na ordem do nome.)
-3. **Authentication → Providers → Email:** confirmação de e-mail **ligada**; senha mínima **8**; ative *Leaked password protection*.
-4. **Authentication → URL Configuration:**
-   - Site URL: `https://<domínio-do-painel>`
-   - Redirect URLs: `https://<domínio-do-painel>/auth/confirmar`, `http://localhost:3000/auth/confirmar`, `io.blyse.app://login-callback`
-5. **Authentication → SMTP:** configure um provedor próprio (o SMTP padrão do Supabase tem limite baixo e não serve para produção).
-6. Rode os *Advisors* de segurança e desempenho e confira que não há alertas.
+1. Acesse https://console.firebase.google.com → **Adicionar projeto** → nome `blyse` (anote o **ID do projeto**).
+2. **Plano Blaze** (pago conforme uso): obrigatório para Cloud Functions. O uso inicial costuma ficar dentro da cota gratuita; configure um **alerta de orçamento** no Google Cloud.
+3. **Firestore Database → Criar banco** → modo produção → local **southamerica-east1 (São Paulo)**. O local não pode ser trocado depois.
+4. **Authentication → Começar → E-mail/senha**: ativar. Em *Configurações → Política de senha*: mínimo 8 caracteres, exigir letras e números. Em *Modelos*: idioma português; personalize o remetente.
+5. **Authentication → Configurações → Domínios autorizados**: adicione o domínio do painel.
+6. **Storage → Começar** → mesma região.
+7. **Configurações do projeto → Seus apps**: adicione um app **Web** (copie a configuração para o painel).
 
-## 2. Painel web
+## 2. Publicar regras, índices e Functions
+
+```bash
+npm install -g firebase-tools
+firebase login
+cd firebase
+# troque SEU-PROJETO-FIREBASE em .firebaserc pelo ID do projeto
+npm --prefix functions install
+npm --prefix functions test           # testes das regras de negócio
+firebase deploy --only firestore,storage,functions
+```
+
+## 3. Testar as Security Rules (recomendado antes de cada deploy)
+
+Requer Java 11+ instalado.
+```bash
+cd firebase/tests && npm install && npm test
+```
+Sobe o emulador do Firestore e roda os cenários de isolamento e permissões.
+
+## 4. Painel web
 
 ```bash
 cd apps/web
-cp .env.example .env.local     # preencha URL e chave publicável do projeto
+cp .env.example .env.local     # cole a configuração do app Web do Firebase
 npm install
 npm run dev                    # http://localhost:3000
-npm test && npm run build      # testes e build de produção
+npm test && npm run build
 ```
+Hospedagem: Vercel (raiz `apps/web`) ou Firebase App Hosting, com as variáveis de `.env.example`.
 
-Hospedagem recomendada: Vercel (raiz do projeto: `apps/web`), com as mesmas variáveis de `.env.example`.
-
-## 3. App mobile
+## 5. App mobile
 
 ```bash
 cd apps/mobile
 flutter create . --org io.blyse --project-name blyse --platforms ios,android   # gera android/ e ios/ (uma vez)
-cp env/example.json env/dev.json   # preencha
-flutter pub get
+dart pub global activate flutterfire_cli
+flutterfire configure --project=<ID-do-projeto> --platforms=android,ios       # gera lib/firebase_options.dart
+flutter pub upgrade --major-versions   # alinha os pacotes FlutterFire às versões atuais
 flutter test
-flutter run --dart-define-from-file=env/dev.json
+flutter run
 ```
 
-Deep link para confirmação de e-mail e nova senha (`io.blyse.app://login-callback`):
-- **Android** — em `android/app/src/main/AndroidManifest.xml`, na activity principal:
-  ```xml
-  <intent-filter>
-    <action android:name="android.intent.action.VIEW" />
-    <category android:name="android.intent.category.DEFAULT" />
-    <category android:name="android.intent.category.BROWSABLE" />
-    <data android:scheme="io.blyse.app" android:host="login-callback" />
-  </intent-filter>
-  ```
-- **iOS** — em `ios/Runner/Info.plist`, adicione `CFBundleURLTypes` com o esquema `io.blyse.app`.
-
-## 4. Banco — testes locais
+## 6. Desenvolvimento local com emuladores
 
 ```bash
-# requer PostgreSQL 15+ local
-PGHOST=localhost PGUSER=postgres ./supabase/tests/run_local.sh
+cd firebase && firebase emulators:start      # Auth, Firestore, Functions, Storage + interface em :4000
+# painel:  NEXT_PUBLIC_USE_EMULATORS=true npm run dev
+# app:     flutter run --dart-define=USE_EMULATORS=true
 ```
-Cria um banco descartável, aplica o stub do Supabase + migrações e roda os 54 testes de isolamento/permissões. Tudo roda em transação com ROLLBACK.
+
+## 7. Gerar arquivos derivados
+
+```bash
+node packages/design-tokens/build.mjs   # cores/tipografia → web e app
+node packages/permissions/build.mjs     # catálogo de permissões → Functions e web
+```

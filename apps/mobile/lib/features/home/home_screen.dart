@@ -157,8 +157,7 @@ class _MoreTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final perms = ref.watch(myPermissionsProvider(company.companyId));
-    final canManage = perms.valueOrNull?.contains('users.manage') ?? false;
+    final canManage = company.can('users.manage');
     return ListView(padding: const EdgeInsets.all(BlyseSpace.s5), children: [
       Text('Mais', style: BlyseType.h1),
       const Gap(BlyseSpace.s4),

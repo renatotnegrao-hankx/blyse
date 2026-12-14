@@ -46,18 +46,21 @@ describe('menu por permissão', () => {
   it('tem as 20 áreas do painel', () => expect(items).toHaveLength(20));
   it('profissional não vê financeiro', () => {
     const perms = new Set(['agenda.view_own', 'services.view', 'commissions.view_own']);
-    expect(canSee(items.find((i) => i.key === 'financeiro')!, perms)).toBe(false);
-    expect(canSee(items.find((i) => i.key === 'agenda')!, perms)).toBe(true);
-    expect(canSee(items.find((i) => i.key === 'comissoes')!, perms)).toBe(true);
+    expect(canSee(items.find((i) => i.key === 'financeiro')!, (k) => perms.has(k))).toBe(false);
+    expect(canSee(items.find((i) => i.key === 'agenda')!, (k) => perms.has(k))).toBe(true);
+    expect(canSee(items.find((i) => i.key === 'comissoes')!, (k) => perms.has(k))).toBe(true);
   });
 });
 
 describe('mensagens de erro', () => {
-  it('usa a mensagem do banco para regras BLY_', () => {
-    expect(friendlyError({ message: 'Este convite expirou.', hint: 'BLY_INVITE_EXPIRED' })).toBe('Este convite expirou.');
+  it('usa a mensagem das Functions para regras BLY_', () => {
+    expect(friendlyError({ code: 'functions/failed-precondition', message: 'Este convite expirou.', details: { code: 'BLY_INVITE_EXPIRED' } })).toBe('Este convite expirou.');
   });
   it('traduz permissão negada e credenciais', () => {
-    expect(friendlyError({ code: '42501', message: 'permission denied' })).toMatch(/permissão/);
-    expect(friendlyError({ message: 'Invalid login credentials' })).toBe('E-mail ou senha incorretos.');
+    expect(friendlyError({ code: 'permission-denied', message: 'Missing or insufficient permissions.' })).toMatch(/permissão/);
+    expect(friendlyError({ code: 'auth/invalid-credential' })).toBe('E-mail ou senha incorretos.');
+  });
+  it('erro desconhecido usa a mensagem padrão', () => {
+    expect(friendlyError({ code: 'functions/internal', message: 'stack trace' })).toBe('Não foi possível concluir. Tente novamente.');
   });
 });

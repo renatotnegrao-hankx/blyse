@@ -6,7 +6,7 @@ Legenda: ✅ implementado na Fase 1 · 🔜 fase indicada
 
 | Grupo | Telas | Rota | Status |
 |---|---|---|---|
-| 4.1 Acesso | Splash, Apresentação, Login, Cadastro de conta, Recuperar senha, Redefinir senha, Verificar e-mail, Seleção do perfil/empresa, Aceite de termos | `/`, `/apresentacao`, `/entrar`, `/criar-conta`, `/recuperar-senha`, `/nova-senha`, `/verifique-email`, `/empresas` | ✅ |
+| 4.1 Acesso | Splash, Apresentação, Login, Cadastro de conta, Recuperar senha, Redefinir senha, Verificar e-mail, Seleção do perfil/empresa, Aceite de termos | `/`, `/apresentacao`, `/entrar`, `/criar-conta`, `/recuperar-senha`, `/verifique-email` (nova senha: página do Firebase aberta pelo e-mail), `/empresas` | ✅ |
 | 4.1 Acesso | Cadastro de estabelecimento / autônomo (com especialidades) | `/empresas/nova` | ✅ |
 | — | Aceitar convite | `/convite` | ✅ |
 | 4.2 Configuração inicial | Endereço, serviços, preços, horários, profissionais, comissões, pagamentos, agenda, notificações, agendamento online, conclusão | `/configuracao/*` | 🔜 Fase 2 (dados da empresa e unidades já no painel web) |
@@ -43,10 +43,10 @@ Navegação inferior: **Início · Agenda · Clientes · Mais**.
 | 15 | WhatsApp | — | 🔜 Fase 5 |
 | 16 | Automações | — | 🔜 Fase 5 |
 | 17 | Unidades | `/app/[empresa]/unidades` | ✅ |
-| 18 | Usuários e permissões | `/app/[empresa]/usuarios`, `/usuarios/[vínculo]` | ✅ |
+| 18 | Usuários e permissões | `/app/[empresa]/usuarios`, `/usuarios/[pessoa]` | ✅ |
 | 19 | Configurações (+ registro de alterações) | `/app/[empresa]/configuracoes`, `/configuracoes/auditoria` | ✅ |
 | 20 | Assinatura e faturamento | — | 🔜 Fase 4 |
 
 Áreas futuras aparecem no menu como itens **não clicáveis** com o selo "Fase N" (sem botões decorativos) e ficam ocultas para quem não teria permissão.
 
-Rotas públicas do painel: `/entrar`, `/criar-conta`, `/recuperar-senha`, `/redefinir-senha`, `/verifique-email`, `/auth/confirmar`, `/termos`, `/privacidade`, `/design-system`. Todas as demais exigem sessão (`src/proxy.ts`).
+Rotas públicas do painel: `/entrar`, `/criar-conta`, `/recuperar-senha`, `/termos`, `/privacidade`, `/design-system`. As demais exigem login com e-mail confirmado (`RequireAuth` em `src/lib/session.tsx`); a proteção dos dados em si é feita pelas Security Rules.

@@ -4,13 +4,14 @@ Plataforma SaaS de gestão profissional para negócios de beleza — salões, ba
 
 | Parte | Pasta | Tecnologia |
 |---|---|---|
-| Painel administrativo | `apps/web` | Next.js 16, React 19, `@supabase/ssr` |
-| App iOS/Android | `apps/mobile` | Flutter, Riverpod, go_router, supabase_flutter |
-| Banco e regras de negócio | `supabase/` | PostgreSQL + RLS + RPC (Supabase) |
+| Painel administrativo | `apps/web` | Next.js 16, React 19, Firebase Web SDK |
+| App iOS/Android | `apps/mobile` | Flutter, Riverpod, go_router, FlutterFire |
+| Banco, regras e backend | `firebase/` | Cloud Firestore, Security Rules, Cloud Functions, Auth, Storage (São Paulo) |
 | Design System | `packages/design-tokens` | tokens.json → CSS e Dart |
+| Permissões | `packages/permissions` | catálogo e matriz por perfil |
 
 ## Status
-**Fase 1 — Fundação** entregue: banco multiempresa, autenticação, perfis e permissões, convites, auditoria, Design System, painel web (acesso, empresas, unidades, usuários, configurações) e telas de acesso do app. Detalhes e pendências em [`docs/07-relatorio-fase-1.md`](docs/07-relatorio-fase-1.md).
+**Fase 1 — Fundação** entregue sobre Firebase: banco multiempresa, autenticação, perfis e permissões, convites, auditoria, Design System, painel web e telas de acesso do app. Detalhes e pendências em [`docs/07-relatorio-fase-1.md`](docs/07-relatorio-fase-1.md).
 
 ## Documentação
 1. [Diagnóstico técnico](docs/01-diagnostico.md)
@@ -23,8 +24,9 @@ Plataforma SaaS de gestão profissional para negócios de beleza — salões, ba
 
 ## Comandos rápidos
 ```bash
-node packages/design-tokens/build.mjs            # regenera tokens (web + app)
-PGHOST=localhost PGUSER=postgres ./supabase/tests/run_local.sh   # testes do banco
+node packages/design-tokens/build.mjs && node packages/permissions/build.mjs
+cd firebase/functions && npm install && npm test && npm run build
+cd firebase/tests && npm install && npm test          # Security Rules (requer Java)
 cd apps/web && npm install && npm test && npm run build
 cd apps/mobile && flutter pub get && flutter test
 ```

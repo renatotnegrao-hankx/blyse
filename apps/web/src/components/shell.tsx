@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { signOut } from 'firebase/auth';
+import { requireFb } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
 import {
   BarChart3, Banknote, Boxes, Building2, CalendarDays, CreditCard, Home, Megaphone, Menu, MessageCircle,
@@ -27,6 +29,7 @@ export function AppShell({
   items: NavItem[]; base: string; companyName: string; roleLabel: string; userName: string; children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -87,9 +90,7 @@ export function AppShell({
             <strong className="bl-body-sm" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{userName}</strong>
             <span className="bl-caption bl-muted">{roleLabel}</span>
           </span>
-          <form action="/auth/sair" method="post">
-            <button className="bl-btn bl-btn--ghost bl-btn--sm" type="submit">Sair</button>
-          </form>
+          <button className="bl-btn bl-btn--ghost bl-btn--sm" type="button" onClick={() => signOut(requireFb().auth).then(() => router.replace('/entrar'))}>Sair</button>
         </div>
       </aside>
 

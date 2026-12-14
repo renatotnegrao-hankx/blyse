@@ -1,31 +1,39 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
-/// Converte erros do Supabase em mensagens claras (mesma regra do painel web).
+/// Converte erros do Firebase em mensagens claras (mesma regra do painel web).
 String friendlyError(Object error, {String fallback = 'Não foi possível concluir. Tente novamente.'}) {
-  if (error is PostgrestException) {
-    final hint = error.hint;
-    if (hint != null && hint.startsWith('BLY_')) return error.message;
+  if (error is FirebaseFunctionsException) {
+    final details = error.details;
+    if (details is Map && (details['code'] as String? ?? '').startsWith('BLY_') && error.message != null) {
+      return error.message!;
+    }
+    if (error.code == 'permission-denied') return 'Você não tem permissão para esta ação.';
+    if (error.code == 'unavailable') return 'Serviço indisponível no momento. Tente novamente.';
+    return fallback;
+  }
+  if (error is FirebaseAuthException) {
     switch (error.code) {
-      case '42501':
-        return 'Você não tem permissão para esta ação.';
-      case '23505':
-        return 'Já existe um registro com estes dados.';
-      case '23514':
-        return 'Algum campo está em formato inválido.';
+      case 'invalid-credential':
+      case 'wrong-password':
+      case 'user-not-found':
+        return 'E-mail ou senha incorretos.';
+      case 'email-already-in-use':
+        return 'Já existe uma conta com este e-mail.';
+      case 'weak-password':
+        return 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.';
+      case 'invalid-email':
+        return 'E-mail inválido.';
+      case 'too-many-requests':
+        return 'Muitas tentativas. Aguarde alguns minutos.';
+      case 'network-request-failed':
+        return 'Sem conexão. Verifique sua internet.';
     }
     return fallback;
   }
-  if (error is AuthException) {
-    switch (error.message) {
-      case 'Invalid login credentials':
-        return 'E-mail ou senha incorretos.';
-      case 'Email not confirmed':
-        return 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.';
-      case 'User already registered':
-        return 'Já existe uma conta com este e-mail.';
-    }
-    if (error.statusCode == '429') return 'Muitas tentativas. Aguarde alguns minutos.';
-    return fallback;
+  if (error is FirebaseException && error.code == 'permission-denied') {
+    return 'Você não tem permissão para esta ação.';
   }
   return fallback;
 }

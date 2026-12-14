@@ -1,13 +1,40 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useActionState, useState } from 'react';
 import { FormMessage, TextField } from '@/components/ui';
 import { SubmitButton } from '@/components/ui/client';
-import { initialActionState } from '@/lib/errors';
-import { slugify } from '@/lib/validation';
-import { createCompany } from '../actions';
+import { friendlyError, initialActionState, type ActionState } from '@/lib/errors';
+import { call } from '@/lib/firebase';
+import { isValidDocument, isValidPhone, isValidSlug, onlyDigits, slugify } from '@/lib/validation';
 
 export function NewCompanyForm({ specialties }: { specialties: Array<{ value: string; label: string }> }) {
-  const [state, action] = useActionState(createCompany, initialActionState);
+  const router = useRouter();
+  const [state, action] = useActionState(async (_: ActionState, fd: FormData): Promise<ActionState> => {
+    const tradeName = String(fd.get('trade_name') ?? '').trim();
+    const slugValue = slugify(String(fd.get('slug') ?? '') || tradeName);
+    const phone = String(fd.get('phone') ?? '').trim();
+    const document = String(fd.get('document') ?? '').trim();
+    const chosen = fd.getAll('specialties').map(String);
+    const fieldErrors: Record<string, string> = {};
+    if (tradeName.length < 2) fieldErrors.trade_name = 'Informe o nome do negócio.';
+    if (!isValidSlug(slugValue)) fieldErrors.slug = 'Use de 3 a 48 letras minúsculas, números e hífens.';
+    if (!isValidPhone(phone)) fieldErrors.phone = 'Telefone inválido. Inclua o DDD.';
+    if (!isValidDocument(document)) fieldErrors.document = 'CPF ou CNPJ inválido.';
+    if (chosen.length === 0) fieldErrors.specialties = 'Selecione ao menos uma especialidade.';
+    if (Object.keys(fieldErrors).length) return { ok: false, message: 'Revise os campos destacados.', fieldErrors };
+    try {
+      const { companyId } = await call<{ companyId: string }>('createCompany', {
+        tradeName, slug: slugValue, kind: fd.get('kind') === 'autonomous' ? 'autonomous' : 'establishment',
+        specialties: chosen, phone: onlyDigits(phone), document: onlyDigits(document),
+      });
+      router.replace(`/app/${companyId}?bemvindo=1`);
+      return { ok: true, message: null };
+    } catch (e) {
+      const message = friendlyError(e, 'Não foi possível cadastrar o negócio.');
+      const isSlug = (e as { details?: { code?: string } }).details?.code === 'BLY_SLUG_TAKEN';
+      return { ok: false, message, fieldErrors: isSlug ? { slug: message } : undefined };
+    }
+  }, initialActionState);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);

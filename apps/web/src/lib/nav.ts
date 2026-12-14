@@ -39,10 +39,10 @@ export function navFor(companyId: string): NavItem[] {
   ];
 }
 
-export function canSee(item: Pick<NavItem, 'permission'>, perms: ReadonlySet<string>): boolean {
+export function canSee(item: Pick<NavItem, 'permission'>, can: (key: string) => boolean): boolean {
   if (!item.permission) return true;
   const list = Array.isArray(item.permission) ? item.permission : [item.permission];
-  return list.some((p) => perms.has(p));
+  return list.some((p) => can(p));
 }
 
 export const ROLE_LABEL: Record<string, string> = {

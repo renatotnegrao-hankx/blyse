@@ -140,9 +140,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with _Busy {
     setState(() => _termsError = !_terms);
     if (!valid || !_terms) return;
     final repo = ref.read(authRepositoryProvider);
-    final email = _email.text.trim();
-    await run(() => repo.signUp(fullName: _name.text, email: email, password: _password.text));
-    if (mounted && error == null) context.go('/verifique-email?email=${Uri.encodeQueryComponent(email)}');
+    await run(() => repo.signUp(fullName: _name.text, email: _email.text, password: _password.text));
+    // o roteador leva para /verifique-email assim que a conta é criada
   }
 
   @override
@@ -278,70 +277,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> wit
       ]);
 }
 
-/// 7. Redefinição de senha (aberta pelo link do e-mail).
-class NewPasswordScreen extends ConsumerStatefulWidget {
-  const NewPasswordScreen({super.key, required this.onDone});
-  final VoidCallback onDone;
-  @override
-  ConsumerState<NewPasswordScreen> createState() => _NewPasswordScreenState();
-}
-
-class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> with _Busy {
-  final _form = GlobalKey<FormState>();
-  final _password = TextEditingController();
-  final _confirm = TextEditingController();
-
-  @override
-  void dispose() {
-    _password.dispose();
-    _confirm.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
-    final repo = ref.read(authRepositoryProvider);
-    await run(() => repo.updatePassword(_password.text));
-    if (!mounted || error != null) return;
-    widget.onDone();
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Senha alterada com sucesso.')));
-    context.go('/empresas');
-  }
-
-  @override
-  Widget build(BuildContext context) => AuthScaffold(children: [
-        Text('Nova senha', style: BlyseType.h1),
-        const Gap(BlyseSpace.s6),
-        Form(
-          key: _form,
-          autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: Column(children: [
-            TextFormField(
-              controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Nova senha', helperText: 'Mínimo de 8 caracteres, com letras e números.'),
-              autofillHints: const [AutofillHints.newPassword],
-              validator: (v) => passwordProblem(v ?? ''),
-            ),
-            const Gap(BlyseSpace.s4),
-            TextFormField(
-              controller: _confirm,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Confirmar senha'),
-              validator: (v) => v == _password.text ? null : 'As senhas não conferem.',
-            ),
-          ]),
-        ),
-        const Gap(BlyseSpace.s4),
-        if (error != null) ...[BlyseBanner(message: error!, tone: BannerTone.danger), const Gap(BlyseSpace.s3)],
-        BlyseButton(label: 'Salvar nova senha', loading: busy, onPressed: _submit),
-      ]);
-}
-
-/// 8. Verificação de e-mail.
+/// 8. Verificação de e-mail (o roteador mantém aqui quem ainda não confirmou).
 class VerifyEmailScreen extends ConsumerStatefulWidget {
-  const VerifyEmailScreen({super.key, required this.email});
-  final String email;
+  const VerifyEmailScreen({super.key});
   @override
   ConsumerState<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
 }
@@ -349,22 +287,35 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with _Busy {
   Future<void> _resend() async {
     final repo = ref.read(authRepositoryProvider);
-    await run(() => repo.resendConfirmation(widget.email));
+    await run(repo.resendConfirmation);
     if (mounted && error == null) setState(() => success = 'Enviamos um novo e-mail de confirmação.');
   }
 
+  Future<void> _check() async {
+    final repo = ref.read(authRepositoryProvider);
+    var verified = false;
+    await run(() async => verified = await repo.refreshEmailVerified());
+    // se confirmado, o roteador leva para /empresas ao receber o novo token
+    if (mounted && error == null && !verified) {
+      setState(() => error = 'Ainda não identificamos a confirmação. Abra o link do e-mail e tente de novo.');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => AuthScaffold(children: [
-        EmptyState(
-          icon: Icons.mark_email_read_outlined,
-          title: 'Confirme seu e-mail',
-          description: widget.email.isEmpty
-              ? 'Enviamos um link de confirmação. Abra o e-mail neste aparelho para ativar sua conta.'
-              : 'Enviamos um link para ${widget.email}. Abra o e-mail neste aparelho para ativar sua conta.',
-        ),
-        if (error != null) ...[BlyseBanner(message: error!, tone: BannerTone.danger), const Gap(BlyseSpace.s3)],
-        if (success != null) ...[BlyseBanner(message: success!, tone: BannerTone.success), const Gap(BlyseSpace.s3)],
-        if (widget.email.isNotEmpty) BlyseButton(label: 'Reenviar e-mail', secondary: true, loading: busy, onPressed: _resend),
-        TextButton(onPressed: () => context.go('/entrar'), child: const Text('Já confirmei — entrar')),
-      ]);
+  Widget build(BuildContext context) {
+    final email = ref.watch(authRepositoryProvider).currentUser?.email ?? '';
+    return AuthScaffold(children: [
+      EmptyState(
+        icon: Icons.mark_email_read_outlined,
+        title: 'Confirme seu e-mail',
+        description: 'Enviamos um link para $email. Abra o e-mail e toque no link para ativar sua conta.',
+      ),
+      if (error != null) ...[BlyseBanner(message: error!, tone: BannerTone.warning), const Gap(BlyseSpace.s3)],
+      if (success != null) ...[BlyseBanner(message: success!, tone: BannerTone.success), const Gap(BlyseSpace.s3)],
+      BlyseButton(label: 'Já confirmei', loading: busy, onPressed: _check),
+      const Gap(BlyseSpace.s3),
+      BlyseButton(label: 'Reenviar e-mail', secondary: true, onPressed: busy ? null : _resend),
+      TextButton(onPressed: () => ref.read(authRepositoryProvider).signOut(), child: const Text('Usar outra conta')),
+    ]);
+  }
 }

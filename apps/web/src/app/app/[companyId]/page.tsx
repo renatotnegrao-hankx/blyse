@@ -1,47 +1,49 @@
-import type { Metadata } from 'next';
+'use client';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { CalendarDays, CheckCircle2, Circle, Clock3 } from 'lucide-react';
-import { Alert, Badge, Card, EmptyState } from '@/components/ui';
-import { getCompanyContext } from '@/lib/data';
-
-export const metadata: Metadata = { title: 'Início' };
+import { collection, query, where } from 'firebase/firestore';
+import { Alert, Badge, Card, EmptyState, Skeleton } from '@/components/ui';
+import { requireFb } from '@/lib/firebase';
+import { useLiveQuery } from '@/lib/live';
+import { useCompany, useSession } from '@/lib/session';
 
 type Step = { label: string; done: boolean; href?: string; phase?: number };
 
-export default async function DashboardPage({ params, searchParams }: { params: Promise<{ companyId: string }>; searchParams: Promise<{ bemvindo?: string }> }) {
-  const { companyId } = await params;
-  const { bemvindo } = await searchParams;
-  const { supabase, company, permissions, profile } = await getCompanyContext(companyId);
-  const base = `/app/${companyId}`;
+function Dashboard() {
+  const { company, member, can } = useCompany();
+  const { user } = useSession();
+  const bemvindo = useSearchParams().get('bemvindo');
+  const base = `/app/${company.id}`;
+  const db = requireFb().db;
+  const canTeam = can('team.view') || can('users.manage');
 
-  const [units, members] = await Promise.all([
-    supabase.from('units').select('id, street, city, active', { count: 'exact' }).eq('company_id', companyId),
-    permissions.has('team.view') || permissions.has('users.manage')
-      ? supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'active')
-      : Promise.resolve({ count: null }),
-  ]);
-  const unitList = units.data ?? [];
-  const canSettings = permissions.has('settings.manage');
+  const units = useLiveQuery<{ street?: string; city?: string }>(() => collection(db, `companies/${company.id}/units`), `units-${company.id}`);
+  const members = useLiveQuery(
+    () => (canTeam ? query(collection(db, `companies/${company.id}/members`), where('status', '==', 'active')) : null),
+    `members-${company.id}-${canTeam}`,
+  );
 
   const steps: Step[] = [
-    { label: 'Dados do negócio (telefone e documento)', done: Boolean(company.phone && company.document), href: canSettings ? `${base}/configuracoes` : undefined },
-    { label: 'Endereço da unidade principal', done: unitList.some((u) => u.street && u.city), href: permissions.has('units.manage') ? `${base}/unidades` : undefined },
+    { label: 'Dados do negócio (telefone e documento)', done: Boolean(company.phone && company.document), href: can('settings.manage') ? `${base}/configuracoes` : undefined },
+    { label: 'Endereço da unidade principal', done: units.rows.some((u) => u.street && u.city), href: can('units.manage') ? `${base}/unidades` : undefined },
     ...(company.kind === 'establishment'
-      ? [{ label: 'Convidar a equipe', done: (members.count ?? 0) > 1, href: permissions.has('users.manage') ? `${base}/usuarios` : undefined }]
+      ? [{ label: 'Convidar a equipe', done: members.rows.length > 1, href: can('users.manage') ? `${base}/usuarios` : undefined }]
       : []),
     { label: 'Cadastrar serviços, preços e duração', done: false, phase: 2 },
     { label: 'Horários de funcionamento e agenda', done: false, phase: 2 },
     { label: 'Agendamento online', done: false, phase: 2 },
   ];
   const doneCount = steps.filter((s) => s.done).length;
-  const firstName = profile?.full_name?.split(' ')[0];
+  const firstName = (member.displayName || user?.displayName || '').split(' ')[0];
 
   return (
     <>
       <div className="bl-page-header">
         <div className="bl-stack-sm">
           <h1 className="bl-h1">{firstName ? `Olá, ${firstName}!` : 'Início'}</h1>
-          <span className="bl-muted">{company.trade_name as string}</span>
+          <span className="bl-muted">{company.tradeName}</span>
         </div>
       </div>
 
@@ -49,30 +51,34 @@ export default async function DashboardPage({ params, searchParams }: { params: 
 
       <div className="bl-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))' }}>
         <Card title="Implantação" action={<Badge tone={doneCount === steps.length ? 'success' : 'brand'}>{doneCount}/{steps.length}</Badge>} className="bl-stack">
-          <ol className="bl-stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            {steps.map((s) => (
-              <li key={s.label} className="bl-row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-                {s.done ? (
-                  <CheckCircle2 size={20} color="var(--bl-feedback-success)" aria-label="Concluído" />
-                ) : s.phase ? (
-                  <Clock3 size={20} color="var(--bl-neutral-gray)" aria-label="Em breve" />
-                ) : (
-                  <Circle size={20} color="var(--bl-neutral-border-strong)" aria-label="Pendente" />
-                )}
-                <span style={{ flex: 1 }}>
-                  {s.href && !s.done ? <Link href={s.href}>{s.label}</Link> : <span className={s.phase ? 'bl-muted' : undefined}>{s.label}</span>}
-                </span>
-                {s.phase && <Badge>Fase {s.phase}</Badge>}
-              </li>
-            ))}
-          </ol>
+          {units.loading ? (
+            <div className="bl-stack-sm"><Skeleton /><Skeleton /><Skeleton /></div>
+          ) : (
+            <ol className="bl-stack-sm" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+              {steps.map((s) => (
+                <li key={s.label} className="bl-row" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+                  {s.done ? (
+                    <CheckCircle2 size={20} color="var(--bl-feedback-success)" aria-label="Concluído" />
+                  ) : s.phase ? (
+                    <Clock3 size={20} color="var(--bl-neutral-gray)" aria-label="Em breve" />
+                  ) : (
+                    <Circle size={20} color="var(--bl-neutral-border-strong)" aria-label="Pendente" />
+                  )}
+                  <span style={{ flex: 1 }}>
+                    {s.href && !s.done ? <Link href={s.href}>{s.label}</Link> : <span className={s.phase ? 'bl-muted' : undefined}>{s.label}</span>}
+                  </span>
+                  {s.phase && <Badge>Fase {s.phase}</Badge>}
+                </li>
+              ))}
+            </ol>
+          )}
         </Card>
 
         <Card title="Seu negócio" className="bl-stack">
           <dl className="bl-stack-sm" style={{ margin: 0 }}>
-            <div><dt className="bl-stat-label">Unidades</dt><dd className="bl-stat-value" style={{ margin: 0 }}>{units.count ?? unitList.length}</dd></div>
-            {members.count !== null && (
-              <div><dt className="bl-stat-label">Pessoas na equipe</dt><dd className="bl-stat-value" style={{ margin: 0 }}>{members.count}</dd></div>
+            <div><dt className="bl-stat-label">Unidades</dt><dd className="bl-stat-value" style={{ margin: 0 }}>{units.loading ? '–' : units.rows.length}</dd></div>
+            {canTeam && (
+              <div><dt className="bl-stat-label">Pessoas na equipe</dt><dd className="bl-stat-value" style={{ margin: 0 }}>{members.loading ? '–' : members.rows.length}</dd></div>
             )}
           </dl>
         </Card>
@@ -87,4 +93,8 @@ export default async function DashboardPage({ params, searchParams }: { params: 
       </Card>
     </>
   );
+}
+
+export default function DashboardPage() {
+  return <Suspense><Dashboard /></Suspense>;
 }

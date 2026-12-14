@@ -1,0 +1,115 @@
+rules_version = '2';
+
+// =============================================================================
+// BLYSE — Security Rules do Cloud Firestore
+// Isolamento multiempresa: todo dado de negócio vive em /companies/{companyId}/...
+// e só é acessível a quem tem vínculo ATIVO naquela empresa (members/{uid}).
+// Escritas sensíveis (empresa, vínculos, permissões, convites, auditoria) são
+// feitas SOMENTE pelas Cloud Functions (Admin SDK); o cliente não escreve nelas.
+// As permissões efetivas ficam em members/{uid}.perms, calculadas pelas Functions.
+// =============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() {
+      return request.auth != null;
+    }
+    function memberPath(c) {
+      return /databases/$(database)/documents/companies/$(c)/members/$(request.auth.uid);
+    }
+    function isMember(c) {
+      return signedIn() && exists(memberPath(c)) && get(memberPath(c)).data.status == 'active';
+    }
+    function can(c, perm) {
+      let m = get(memberPath(c)).data;
+      return isMember(c) && (m.role == 'owner' || perm in m.perms);
+    }
+    function optStr(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
+    }
+    function optMatch(d, key, re) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].matches(re));
+    }
+    function stamped(d) {
+      return d.updatedBy == request.auth.uid && d.updatedAt == request.time;
+    }
+
+    // ------------------------------------------------- perfil pessoal (privado)
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone', 'avatarPath', 'updatedAt'])
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() <= 120
+        && optMatch(request.resource.data, 'phone', '^[0-9]{10,13}$')
+        && request.resource.data.updatedAt == request.time;
+      allow create, delete: if false;  // criado pela Function ao cadastrar
+    }
+
+    // --------------------------------- "minhas empresas" (consulta collectionGroup)
+    // A pessoa sempre lê os próprios vínculos, em qualquer empresa.
+    // (usa o campo uid, não o id do documento, para que a consulta
+    //  where('uid', '==', meuUid) seja aprovada pelas regras)
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // ----------------------------------------------------------------- empresas
+    match /companies/{c} {
+      allow read: if isMember(c);
+      allow write: if false;  // createCompany / updateCompany (Functions)
+
+      match /members/{uid} {
+        allow read: if signedIn() && (uid == request.auth.uid || can(c, 'team.view') || can(c, 'users.manage'));
+        allow write: if false;  // convites e updateMember / setMemberPermission (Functions)
+      }
+
+      match /units/{u} {
+        function validUnit(d) {
+          return d.keys().hasOnly(['name', 'isMain', 'zipCode', 'street', 'number', 'complement', 'district',
+                                   'city', 'state', 'phone', 'active', 'createdAt', 'updatedAt', 'updatedBy'])
+            && d.name is string && d.name.size() >= 2 && d.name.size() <= 120
+            && d.active is bool && d.isMain is bool
+            && optMatch(d, 'zipCode', '^[0-9]{8}$')
+            && optMatch(d, 'state', '^[A-Z]{2}$')
+            && optMatch(d, 'phone', '^[0-9]{10,13}$')
+            && optStr(d, 'street', 160) && optStr(d, 'number', 20) && optStr(d, 'complement', 80)
+            && optStr(d, 'district', 80) && optStr(d, 'city', 80)
+            && stamped(d);
+        }
+        allow read: if isMember(c);
+        allow create: if can(c, 'units.manage')
+          && validUnit(request.resource.data)
+          && request.resource.data.isMain == false
+          && request.resource.data.createdAt == request.time;
+        allow update: if can(c, 'units.manage')
+          && validUnit(request.resource.data)
+          && request.resource.data.isMain == resource.data.isMain
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (resource.data.isMain == false || request.resource.data.active == true);  // principal não é desativada
+        allow delete: if false;  // unidades são desativadas, nunca apagadas
+      }
+
+      match /invitations/{i} {
+        allow read: if can(c, 'users.manage');
+        allow write: if false;
+      }
+
+      match /audit/{a} {
+        allow read: if can(c, 'audit.view');
+        allow write: if false;  // somente as Functions gravam; ninguém altera ou apaga
+      }
+    }
+
+    // Índice de endereços de agendamento (unicidade do slug) — só Functions.
+    match /slugs/{slug} {
+      allow read, write: if false;
+    }
+
+    // Qualquer outro caminho é negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

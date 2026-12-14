@@ -1,83 +1,90 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config.dart';
 import '../core/validation.dart';
 import 'models.dart';
 
-final supabaseProvider = Provider<SupabaseClient>((ref) => Supabase.instance.client);
+final firebaseAuthProvider = Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
+final firestoreProvider = Provider<FirebaseFirestore>((ref) => FirebaseFirestore.instance);
+final functionsProvider = Provider<FirebaseFunctions>((ref) => FirebaseFunctions.instanceFor(region: AppConfig.functionsRegion));
 
-/// Sessão atual; reemite a cada mudança de autenticação.
-final authStateProvider = StreamProvider<AuthState>((ref) => ref.watch(supabaseProvider).auth.onAuthStateChange);
+/// Usuário atual; reemite a cada login, logout ou atualização do token.
+final authUserProvider = StreamProvider<User?>((ref) => ref.watch(firebaseAuthProvider).idTokenChanges());
 
-final authRepositoryProvider = Provider((ref) => AuthRepository(ref.watch(supabaseProvider)));
-final companyRepositoryProvider = Provider((ref) => CompanyRepository(ref.watch(supabaseProvider)));
+final authRepositoryProvider = Provider((ref) => AuthRepository(ref.watch(firebaseAuthProvider), ref.watch(functionsProvider)));
+final companyRepositoryProvider = Provider(
+  (ref) => CompanyRepository(ref.watch(firestoreProvider), ref.watch(functionsProvider), ref.watch(firebaseAuthProvider)),
+);
 
-/// Empresas do usuário logado. Invalide após criar empresa ou aceitar convite.
-final myCompaniesProvider = FutureProvider.autoDispose<List<MyCompany>>((ref) {
-  ref.watch(authStateProvider);
-  return ref.watch(companyRepositoryProvider).myCompanies();
+/// Empresas do usuário logado, em tempo real (vínculos ativos).
+final myCompaniesProvider = StreamProvider.autoDispose<List<MyCompany>>((ref) {
+  final user = ref.watch(authUserProvider).valueOrNull;
+  if (user == null) return Stream.value(const []);
+  return ref.watch(companyRepositoryProvider).watchMyCompanies(user.uid);
 });
 
 /// Empresa selecionada (id). Nula até a pessoa escolher.
 final currentCompanyIdProvider = StateProvider<String?>((ref) => null);
 
-/// Permissões efetivas na empresa atual — a UI usa para mostrar/ocultar; o banco decide.
-final myPermissionsProvider = FutureProvider.autoDispose.family<Set<String>, String>((ref, companyId) {
-  return ref.watch(companyRepositoryProvider).myPermissions(companyId);
-});
-
 final class AuthRepository {
-  AuthRepository(this._db);
-  final SupabaseClient _db;
+  AuthRepository(this._auth, this._functions);
+  final FirebaseAuth _auth;
+  final FirebaseFunctions _functions;
 
-  User? get currentUser => _db.auth.currentUser;
+  User? get currentUser => _auth.currentUser;
 
   Future<void> signIn(String email, String password) =>
-      _db.auth.signInWithPassword(email: email.trim().toLowerCase(), password: password);
+      _auth.signInWithEmailAndPassword(email: email.trim().toLowerCase(), password: password);
 
-  Future<void> signUp({required String fullName, required String email, required String password}) => _db.auth.signUp(
-        email: email.trim().toLowerCase(),
-        password: password,
-        data: {'full_name': fullName.trim(), 'terms_version': AppConfig.termsVersion},
-        emailRedirectTo: AppConfig.authRedirect,
-      );
-
-  Future<void> resendConfirmation(String email) =>
-      _db.auth.resend(type: OtpType.signup, email: email.trim().toLowerCase(), emailRedirectTo: AppConfig.authRedirect);
-
-  Future<void> requestPasswordReset(String email) =>
-      _db.auth.resetPasswordForEmail(email.trim().toLowerCase(), redirectTo: AppConfig.authRedirect);
-
-  Future<void> updatePassword(String password) => _db.auth.updateUser(UserAttributes(password: password));
-
-  /// Registra o aceite feito no cadastro (LGPD), quando ainda não registrado.
-  Future<void> recordTermsAcceptance() async {
-    final version = currentUser?.userMetadata?['terms_version'];
-    if (version is String && version.isNotEmpty) {
-      await _db.rpc<void>('accept_terms', params: {'p_version': version});
-    }
+  /// Cria a conta, grava nome + aceite dos termos (LGPD) e envia a confirmação de e-mail.
+  Future<void> signUp({required String fullName, required String email, required String password}) async {
+    final cred = await _auth.createUserWithEmailAndPassword(email: email.trim().toLowerCase(), password: password);
+    await cred.user!.updateDisplayName(fullName.trim());
+    await _functions.httpsCallable('completeSignup').call<dynamic>({'fullName': fullName.trim(), 'termsVersion': AppConfig.termsVersion});
+    await cred.user!.sendEmailVerification();
   }
 
-  Future<void> signOut() => _db.auth.signOut();
+  Future<void> resendConfirmation() async => _auth.currentUser?.sendEmailVerification();
+
+  /// Recarrega o usuário; true se o e-mail já foi confirmado (e atualiza o token).
+  Future<bool> refreshEmailVerified() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    await user.reload();
+    final fresh = _auth.currentUser;
+    if (fresh?.emailVerified ?? false) {
+      await fresh!.getIdToken(true);
+      return true;
+    }
+    return false;
+  }
+
+  /// O link do e-mail abre a página do Firebase para criar a nova senha.
+  Future<void> requestPasswordReset(String email) => _auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
+
+  Future<void> signOut() => _auth.signOut();
 }
 
 final class CompanyRepository {
-  CompanyRepository(this._db);
-  final SupabaseClient _db;
+  CompanyRepository(this._db, this._functions, this._auth);
+  final FirebaseFirestore _db;
+  final FirebaseFunctions _functions;
+  final FirebaseAuth _auth;
 
-  Future<List<MyCompany>> myCompanies() async {
-    if (_db.auth.currentUser == null) return const [];
-    final rows = await _db.rpc<List<dynamic>>('my_companies');
-    return rows.cast<Map<String, dynamic>>().map(MyCompany.fromJson).toList(growable: false);
-  }
+  Stream<List<MyCompany>> watchMyCompanies(String uid) => _db
+      .collectionGroup('members')
+      .where('uid', isEqualTo: uid)
+      .snapshots()
+      .map((snap) => snap.docs
+          .map((d) => MyCompany.fromMember(d.reference.parent.parent!.id, d.data()))
+          .where((c) => c.isActive)
+          .toList(growable: false)
+        ..sort((a, b) => a.tradeName.toLowerCase().compareTo(b.tradeName.toLowerCase())));
 
-  Future<Set<String>> myPermissions(String companyId) async {
-    final rows = await _db.rpc<List<dynamic>>('my_permissions', params: {'p_company': companyId});
-    return rows.cast<String>().toSet();
-  }
-
-  /// Cria empresa + unidade principal + vínculo de proprietário (transação no banco).
+  /// Cria empresa + unidade principal + vínculo de proprietário (Cloud Function).
   Future<String> createCompany({
     required String tradeName,
     required String slug,
@@ -86,17 +93,22 @@ final class CompanyRepository {
     String? phone,
     String? document,
   }) async {
-    final id = await _db.rpc<String>('create_company', params: {
-      'p_trade_name': tradeName.trim(),
-      'p_slug': slugify(slug),
-      'p_kind': kind.name,
-      'p_specialties': specialties,
-      'p_phone': (phone == null || onlyDigits(phone).isEmpty) ? null : onlyDigits(phone),
-      'p_document': (document == null || onlyDigits(document).isEmpty) ? null : onlyDigits(document),
+    final res = await _functions.httpsCallable('createCompany').call<Map<String, dynamic>>({
+      'tradeName': tradeName.trim(),
+      'slug': slugify(slug),
+      'kind': kind.name,
+      'specialties': specialties,
+      'phone': onlyDigits(phone ?? ''),
+      'document': onlyDigits(document ?? ''),
     });
-    return id;
+    return res.data['companyId'] as String;
   }
 
   /// Aceita convite recebido por link (o token vem do link /convite/<token>).
-  Future<String> acceptInvitation(String token) => _db.rpc<String>('accept_invitation', params: {'p_token': token.trim()});
+  Future<String> acceptInvitation(String token) async {
+    final res = await _functions.httpsCallable('acceptInvitation').call<Map<String, dynamic>>({'token': token.trim()});
+    return res.data['companyId'] as String;
+  }
+
+  String? get uid => _auth.currentUser?.uid;
 }

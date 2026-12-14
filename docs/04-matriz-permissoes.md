@@ -1,14 +1,14 @@
 # Matriz de permissões — BLYSE
 
-Fonte da verdade: `supabase/migrations/20261214000300_permission_catalog.sql` (tabela gerada a partir do banco).
+Fonte da verdade: `packages/permissions/catalog.json` (gerado para as Cloud Functions e o painel por `node packages/permissions/build.mjs`).
 
 **Como funciona**
 
-- Cada pessoa tem um **vínculo** por empresa (`memberships`) com um perfil. A mesma pessoa pode ser Profissional no Salão A e Recepcionista no Studio B, com um único cadastro.
-- Permissão efetiva = padrão do perfil → ajustado por **overrides individuais** (`member_permission_overrides`). Proprietário sempre tem acesso total.
-- A verificação acontece **no banco** (RLS + funções `private.has_permission`). O app e o painel só usam `my_permissions()` para mostrar/ocultar elementos.
+- Cada pessoa tem um **vínculo** por empresa (`companies/{id}/members/{uid}`) com um perfil. A mesma pessoa pode ser Profissional no Salão A e Recepcionista no Studio B, com um único cadastro.
+- Permissão efetiva = padrão do perfil → ajustado por **ajustes individuais** (campo `overrides`). As Functions recalculam o campo `perms` a cada mudança. Proprietário sempre tem acesso total.
+- A verificação acontece **no servidor**: Security Rules (leituras e unidades) e Cloud Functions (demais escritas). App e painel só usam `perms` para mostrar/ocultar elementos.
 
-**Regras de escalonamento (aplicadas no banco e cobertas por testes)**
+**Regras de escalonamento (aplicadas nas Cloud Functions e cobertas por testes)**
 
 - Ninguém é convidado como proprietário; só o proprietário convida ou promove Gerente e Financeiro.
 - Quem não é proprietário só concede permissões que ele mesmo tem, nunca `users.manage`, `billing.manage`, `settings.manage` ou `audit.view`, e não altera as próprias permissões.

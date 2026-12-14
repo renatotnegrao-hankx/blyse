@@ -5,5 +5,3 @@ build/
 .flutter-plugins-dependencies
 *.iml
 .idea/
-env/*.json
-!env/example.json

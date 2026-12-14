@@ -1,22 +1,29 @@
-/** Converte erros do Supabase/Postgres em mensagens claras para a pessoa usuária. */
-type MaybePgError = { message?: string; code?: string; hint?: string | null; status?: number } | null | undefined;
+/** Converte erros do Firebase em mensagens claras para a pessoa usuária. */
+type MaybeFbError = { code?: string; message?: string; details?: unknown } | null | undefined;
 
 const AUTH_MESSAGES: Record<string, string> = {
-  'Invalid login credentials': 'E-mail ou senha incorretos.',
-  'Email not confirmed': 'Confirme seu e-mail antes de entrar. Verifique sua caixa de entrada.',
-  'User already registered': 'Já existe uma conta com este e-mail.',
-  'Password should be at least 6 characters.': 'A senha deve ter pelo menos 8 caracteres.',
+  'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/wrong-password': 'E-mail ou senha incorretos.',
+  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/email-already-in-use': 'Já existe uma conta com este e-mail.',
+  'auth/weak-password': 'Senha fraca. Use pelo menos 8 caracteres, com letras e números.',
+  'auth/invalid-email': 'E-mail inválido.',
+  'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.',
+  'auth/network-request-failed': 'Sem conexão. Verifique sua internet.',
+  'auth/expired-action-code': 'Este link expirou. Solicite um novo.',
+  'auth/invalid-action-code': 'Este link é inválido ou já foi usado.',
+  'auth/requires-recent-login': 'Por segurança, entre novamente para concluir.',
 };
 
-export function friendlyError(err: MaybePgError, fallback = 'Não foi possível concluir. Tente novamente.'): string {
-  if (!err) return fallback;
-  // Erros de regra de negócio do BLYSE: código em "hint", mensagem já em português
-  if (err.hint && err.hint.startsWith('BLY_') && err.message) return err.message;
-  if (err.code === '42501') return 'Você não tem permissão para esta ação.';
-  if (err.code === '23505') return 'Já existe um registro com estes dados.';
-  if (err.code === '23514') return 'Algum campo está em formato inválido.';
-  if (err.message && AUTH_MESSAGES[err.message]) return AUTH_MESSAGES[err.message]!;
-  if (err.status === 429) return 'Muitas tentativas. Aguarde alguns minutos.';
+export function friendlyError(err: unknown, fallback = 'Não foi possível concluir. Tente novamente.'): string {
+  const e = err as MaybeFbError;
+  if (!e) return fallback;
+  // Regras de negócio das Cloud Functions: details.code = BLY_*, mensagem já em português
+  const details = e.details as { code?: string } | undefined;
+  if (details?.code?.startsWith('BLY_') && e.message) return e.message;
+  if (e.code && AUTH_MESSAGES[e.code]) return AUTH_MESSAGES[e.code]!;
+  if (e.code === 'permission-denied' || e.code === 'functions/permission-denied') return 'Você não tem permissão para esta ação.';
+  if (e.code === 'unavailable' || e.code === 'functions/unavailable') return 'Serviço indisponível no momento. Tente novamente.';
   return fallback;
 }
 

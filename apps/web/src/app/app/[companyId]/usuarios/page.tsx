@@ -1,46 +1,49 @@
-import type { Metadata } from 'next';
+'use client';
 import Link from 'next/link';
+import { useState } from 'react';
 import { Users } from 'lucide-react';
-import { Alert, Avatar, Badge, Card, EmptyState } from '@/components/ui';
+import { collection, orderBy, query, where } from 'firebase/firestore';
+import { Alert, Avatar, Badge, Card, EmptyState, Skeleton } from '@/components/ui';
 import { ConfirmButton } from '@/components/ui/client';
-import { getCompanyContext } from '@/lib/data';
+import { friendlyError } from '@/lib/errors';
+import { call, requireFb } from '@/lib/firebase';
+import { useLiveQuery } from '@/lib/live';
 import { ROLE_LABEL, STATUS_LABEL } from '@/lib/nav';
-import { revokeInvite } from './actions';
+import { useCompany, useSession, type Member } from '@/lib/session';
 import { InviteForm } from './invite-form';
 
-export const metadata: Metadata = { title: 'Usuários e permissões' };
+type Invite = { email: string; role: string; expiresAt: { toDate(): Date } };
 
-type MemberRow = {
-  id: string; role: string; status: string; is_professional: boolean; display_name: string | null; user_id: string;
-  profiles: { full_name: string; email: string | null } | null;
-};
+export default function UsersPage() {
+  const { company, member: me, can } = useCompany();
+  const { user } = useSession();
+  const canManage = can('users.manage');
+  const canView = canManage || can('team.view');
+  const db = requireFb().db;
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-export default async function UsersPage({ params, searchParams }: { params: Promise<{ companyId: string }>; searchParams: Promise<{ salvo?: string; erro?: string }> }) {
-  const { companyId } = await params;
-  const sp = await searchParams;
-  const { supabase, permissions, membership, user } = await getCompanyContext(companyId);
-  const canManage = permissions.has('users.manage');
-  const isOwner = membership.role === 'owner';
-
-  const [{ data: members, error }, { data: invites }] = await Promise.all([
-    supabase
-      .from('memberships')
-      .select('id, role, status, is_professional, display_name, user_id, profiles(full_name, email)')
-      .eq('company_id', companyId)
-      .neq('status', 'removed')
-      .order('created_at'),
-    canManage
-      ? supabase
-          .from('invitations')
-          .select('id, email, role, expires_at, created_at')
-          .eq('company_id', companyId)
-          .is('accepted_at', null)
-          .is('revoked_at', null)
-          .order('created_at', { ascending: false })
-      : Promise.resolve({ data: [] as Array<{ id: string; email: string; role: string; expires_at: string }> }),
-  ]);
-  const rows = (members ?? []) as unknown as MemberRow[];
+  const members = useLiveQuery<Member>(() => (canView ? collection(db, `companies/${company.id}/members`) : null), `m-${company.id}-${canView}`);
+  const invites = useLiveQuery<Invite>(
+    () => (canManage ? query(collection(db, `companies/${company.id}/invitations`), where('status', '==', 'open'), orderBy('createdAt', 'desc')) : null),
+    `i-${company.id}-${canManage}`,
+  );
+  const rows = members.rows.filter((m) => m.status !== 'removed').sort((a, b) => a.displayName.localeCompare(b.displayName, 'pt-BR'));
   const now = Date.now();
+
+  async function revoke(fd: FormData) {
+    try {
+      await call('revokeInvitation', { companyId: company.id, invitationId: String(fd.get('invitation_id')) });
+      setMsg({ ok: true, text: 'Convite cancelado.' });
+    } catch (e) {
+      setMsg({ ok: false, text: friendlyError(e) });
+    }
+  }
+
+  if (!canView) {
+    return (
+      <Card><EmptyState icon={<Users size={26} />} title="Sem acesso à equipe" description="Peça a quem administra a empresa para liberar a visualização da equipe." /></Card>
+    );
+  }
 
   return (
     <>
@@ -51,18 +54,19 @@ export default async function UsersPage({ params, searchParams }: { params: Prom
         </div>
       </div>
 
-      {sp.salvo && <Alert tone="success">Alterações salvas.</Alert>}
-      {sp.erro && <Alert tone="danger">{sp.erro}</Alert>}
-      {error && <Alert tone="danger">Não foi possível carregar a equipe.</Alert>}
+      {msg && <Alert tone={msg.ok ? 'success' : 'danger'}>{msg.text}</Alert>}
+      {members.error ? <Alert tone="danger">Não foi possível carregar a equipe.</Alert> : null}
 
       {canManage && (
         <Card title="Convidar pessoa">
-          <InviteForm companyId={companyId} isOwner={isOwner} />
+          <InviteForm companyId={company.id} isOwner={me.role === 'owner'} />
         </Card>
       )}
 
       <Card title="Equipe" flat>
-        {rows.length === 0 ? (
+        {members.loading ? (
+          <div className="bl-stack-sm"><Skeleton height={40} /><Skeleton height={40} /></div>
+        ) : rows.length === 0 ? (
           <EmptyState icon={<Users size={26} />} title="Ninguém por aqui ainda" description="Convide sua equipe para começar." />
         ) : (
           <div className="bl-table-wrap" style={{ border: 0 }}>
@@ -72,30 +76,28 @@ export default async function UsersPage({ params, searchParams }: { params: Prom
               </thead>
               <tbody>
                 {rows.map((m) => {
-                  const name = m.display_name || m.profiles?.full_name || m.profiles?.email || 'Sem nome';
+                  const name = m.displayName || m.email || 'Sem nome';
                   return (
                     <tr key={m.id}>
                       <td>
                         <div className="bl-row" style={{ flexWrap: 'nowrap' }}>
                           <Avatar name={name} />
                           <span>
-                            <strong>{name}</strong>{m.user_id === user.id && <span className="bl-muted"> (você)</span>}
-                            {m.profiles?.email && <div className="bl-caption bl-muted">{m.profiles.email}</div>}
+                            <strong>{name}</strong>{m.uid === user?.uid && <span className="bl-muted"> (você)</span>}
+                            {m.email && <div className="bl-caption bl-muted">{m.email}</div>}
                           </span>
                         </div>
                       </td>
                       <td>
                         <div className="bl-row" style={{ gap: 6 }}>
                           <Badge tone={m.role === 'owner' ? 'brand' : 'neutral'}>{ROLE_LABEL[m.role]}</Badge>
-                          {m.is_professional && m.role !== 'professional' && <Badge>Atende</Badge>}
+                          {m.isProfessional && m.role !== 'professional' && <Badge>Atende</Badge>}
                         </div>
                       </td>
-                      <td>
-                        <Badge tone={m.status === 'active' ? 'success' : 'warning'}>{STATUS_LABEL[m.status]}</Badge>
-                      </td>
+                      <td><Badge tone={m.status === 'active' ? 'success' : 'warning'}>{STATUS_LABEL[m.status]}</Badge></td>
                       {canManage && (
                         <td style={{ textAlign: 'right' }}>
-                          <Link href={`/app/${companyId}/usuarios/${m.id}`} className="bl-btn bl-btn--secondary bl-btn--sm">Gerenciar</Link>
+                          <Link href={`/app/${company.id}/usuarios/${m.uid}`} className="bl-btn bl-btn--secondary bl-btn--sm">Gerenciar</Link>
                         </td>
                       )}
                     </tr>
@@ -107,27 +109,27 @@ export default async function UsersPage({ params, searchParams }: { params: Prom
         )}
       </Card>
 
-      {canManage && (invites?.length ?? 0) > 0 && (
+      {canManage && invites.rows.length > 0 && (
         <Card title="Convites pendentes" flat>
           <div className="bl-table-wrap" style={{ border: 0 }}>
             <table className="bl-table">
               <thead><tr><th>E-mail</th><th>Perfil</th><th>Validade</th><th><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>
-                {invites!.map((i) => {
-                  const expired = new Date(i.expires_at).getTime() < now;
+                {invites.rows.map((i) => {
+                  const exp = i.expiresAt.toDate();
                   return (
                     <tr key={i.id}>
                       <td>{i.email}</td>
                       <td>{ROLE_LABEL[i.role]}</td>
-                      <td>{expired ? <Badge tone="danger">Expirado</Badge> : new Date(i.expires_at).toLocaleDateString('pt-BR')}</td>
+                      <td>{exp.getTime() < now ? <Badge tone="danger">Expirado</Badge> : exp.toLocaleDateString('pt-BR')}</td>
                       <td style={{ textAlign: 'right' }}>
                         <ConfirmButton
                           label="Cancelar"
                           title="Cancelar convite?"
                           description={`O link enviado para ${i.email} deixará de funcionar.`}
                           confirmLabel="Cancelar convite"
-                          action={revokeInvite}
-                          hidden={{ company_id: companyId, invitation_id: i.id }}
+                          action={revoke}
+                          hidden={{ invitation_id: i.id }}
                         />
                       </td>
                     </tr>
