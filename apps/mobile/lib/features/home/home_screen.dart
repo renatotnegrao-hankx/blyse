@@ -114,16 +114,15 @@ class _DashboardTab extends ConsumerWidget {
 }
 
 class _Step extends StatelessWidget {
-  const _Step({required this.label, this.phase, this.note});
+  const _Step({required this.label, this.note});
   final String label;
-  final int? phase;
   final String? note;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: BlyseSpace.s2),
         child: Row(children: [
-          Icon(phase == null ? Icons.radio_button_unchecked : Icons.schedule, size: 20, color: BlyseColors.neutralGray),
+          const Icon(Icons.radio_button_unchecked, size: 20, color: BlyseColors.neutralGray),
           const SizedBox(width: BlyseSpace.s3),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -131,7 +130,6 @@ class _Step extends StatelessWidget {
               if (note != null) Text(note!, style: BlyseType.caption.copyWith(color: BlyseColors.neutralTextSecondary)),
             ]),
           ),
-          if (phase != null) PhaseBadge(phase!),
         ]),
       );
 }

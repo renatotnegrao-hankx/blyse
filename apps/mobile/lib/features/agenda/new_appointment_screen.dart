@@ -269,7 +269,7 @@ class _ClientPickerSheetState extends ConsumerState<ClientPickerSheet> {
     final p = phone.text;
     name.dispose();
     phone.dispose();
-    if (!(ok ?? false) || n.length < 2) return;
+    if (!(ok ?? false) || n.length < 2 || !mounted) return;
     final repo = ref.read(agendaRepositoryProvider);
     final uid = ref.read(authRepositoryProvider).currentUser!.uid;
     final nav = Navigator.of(context);
