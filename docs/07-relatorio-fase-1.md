@@ -8,7 +8,7 @@
 - Painel: menu lateral com as 20 áreas (filtradas por permissão; futuras marcadas "Fase N"), navegação inferior no celular, Início com implantação em tempo real, Unidades (criar, editar, desativar com confirmação), Usuários e permissões (convite por link de uso único, cancelar convite), Gerenciar acesso por pessoa (perfil, "atende na agenda", cada permissão, suspender/reativar), Configurações, Registro de alterações.
 - Referência do Design System em `/design-system`.
 
-**App Flutter (FlutterFire)** — código escrito, **não compilado neste ambiente**
+**App Flutter (FlutterFire)** — análise e testes aprovados no GitHub Actions; ainda não executado em aparelho
 - Splash, Apresentação, Login, Criar conta + termos, Verificar e-mail, Recuperar senha, Seleção de empresa (tempo real), Cadastrar negócio, Aceitar convite, abas Início · Agenda · Clientes · Mais.
 
 ## Funcionalidades concluídas
@@ -27,13 +27,13 @@
 | Cloud Functions — compilação TypeScript e carga do módulo (16 funções exportadas) | ok |
 | Painel — unitários (validação, menu por permissão, mensagens de erro) | 11/11 passaram |
 | Painel — TypeScript estrito + `next build` + abertura das telas sem erros de execução | ok |
-| Security Rules — 17 testes em `firebase/tests/rules.test.js` | **escritos, não executados**: o emulador do Firebase não pôde ser baixado neste ambiente |
-| Flutter — `test/validation_test.dart` | **não executado** (SDK indisponível aqui) |
+| Security Rules — 17 testes no emulador do Firestore (GitHub Actions) | 17/17 passaram |
+| Flutter — `flutter analyze` + `flutter test` (GitHub Actions) | sem erros; 5/5 testes passaram |
 
 ## Pendências
 1. **Criar o projeto Firebase** (passo a passo em `docs/06-implantacao.md`), ativar o plano Blaze e publicar regras, índices e Functions.
-2. **Rodar os testes das Security Rules** (`firebase/tests`, requer Java) antes do primeiro deploy.
-3. **Flutter:** `flutter create`, `flutterfire configure`, `flutter pub upgrade --major-versions`, `flutter analyze` e `flutter test` numa máquina com o SDK.
+2. A verificação automática (GitHub Actions) roda todos os testes a cada envio para o repositório.
+3. **Flutter:** `flutter create` (pastas android/ios), `flutterfire configure` e teste em aparelho. O analisador indica migrar de `package:flutter/material.dart` para `material_ui` (aviso informativo das versões novas do Flutter).
 4. **Fluxos ponta a ponta** (cadastro → confirmação → empresa → convite) só podem ser testados com o projeto Firebase ativo ou com os emuladores.
 5. **Textos jurídicos** de Termos e Privacidade pendentes de advogado(a).
 6. **Envio automático de convites** (hoje o link é copiado e enviado manualmente) — Fase 5 (WhatsApp) ou e-mail transacional.
