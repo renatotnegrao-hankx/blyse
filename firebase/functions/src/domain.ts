@@ -12,7 +12,8 @@ export type Overrides = Record<string, boolean>;
 export type BlyCode =
   | 'BLY_UNAUTHENTICATED' | 'BLY_EMAIL_NOT_VERIFIED' | 'BLY_FORBIDDEN' | 'BLY_INVALID' | 'BLY_NOT_FOUND'
   | 'BLY_LIMIT' | 'BLY_SLUG_TAKEN' | 'BLY_INVALID_ROLE' | 'BLY_ALREADY_MEMBER' | 'BLY_INVITE_INVALID'
-  | 'BLY_INVITE_USED' | 'BLY_INVITE_EXPIRED' | 'BLY_INVITE_EMAIL' | 'BLY_SELF_CHANGE' | 'BLY_LAST_OWNER';
+  | 'BLY_INVITE_USED' | 'BLY_INVITE_EXPIRED' | 'BLY_INVITE_EMAIL' | 'BLY_SELF_CHANGE' | 'BLY_LAST_OWNER'
+  | 'BLY_CONFLICT' | 'BLY_OUTSIDE_HOURS' | 'BLY_UNAVAILABLE' | 'BLY_INVALID_STATUS';
 
 export class BlyError extends Error {
   constructor(public readonly code: BlyCode, message: string) {
@@ -205,7 +206,7 @@ export function redactForAudit(data: Record<string, unknown> | undefined | null)
 export function changedKeys(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string[] {
   if (!before || !after) return [];
   // carimbos e cópias desnormalizadas não são mudanças de negócio
-  const ignore = new Set(['updatedAt', 'createdAt', 'updatedBy', 'companyName', 'companySlug', 'companyKind']);
+  const ignore = new Set(['updatedAt', 'createdAt', 'updatedBy', 'companyName', 'companySlug', 'companyKind', 'nameLower']);
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
   return [...keys].filter((k) => !ignore.has(k) && JSON.stringify(before[k]) !== JSON.stringify(after[k])).sort();
 }

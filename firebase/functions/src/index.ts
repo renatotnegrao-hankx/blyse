@@ -3,89 +3,19 @@
  * Toda escrita sensível passa por aqui: criação de empresa, convites, vínculos,
  * permissões e auditoria. As Security Rules bloqueiam essas escritas no cliente.
  */
-import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, Timestamp, getFirestore, type DocumentData, type Transaction } from 'firebase-admin/firestore';
-import { setGlobalOptions } from 'firebase-functions/v2';
-import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firestore';
 import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as functionsV1 from 'firebase-functions/v1';
-import { logger } from 'firebase-functions';
 import type { Role } from './catalog.generated';
 import {
-  BlyError, INVITE_TTL_MS, changedKeys, checkInvite, checkSetPermission, checkUpdateMember, effectivePerms, hasPerm,
+  BlyError, INVITE_TTL_MS, changedKeys, checkInvite, checkSetPermission, checkUpdateMember, effectivePerms,
   hashToken, invitationState, isRole, isTokenShape, isValidEmail, newInviteToken, parseCompanyInput, redactForAudit,
-  type MemberStatus, type Overrides,
+  type MemberStatus,
 } from './domain';
+import { REGION, callable, companyRef, data, db, loadMember, memberRef, profileOf, reqStr, requirePerm, requireUser, type Member } from './http';
 
-const REGION = 'southamerica-east1';
-setGlobalOptions({ region: REGION, maxInstances: 10 });
-initializeApp();
-const db = getFirestore();
-
-type Member = {
-  uid: string; role: Role; status: MemberStatus; isProfessional: boolean; perms: string[]; overrides: Overrides;
-  displayName: string; email: string; companyName: string; companySlug: string; companyKind: string;
-};
-
-// ------------------------------------------------------------------ utilidades
-/** Executa a função convertendo erros de negócio em HttpsError com o código BLY_*. */
-function callable<T, R>(handler: (req: CallableRequest<T>) => Promise<R>) {
-  return onCall<T, Promise<R>>({ region: REGION, cors: true }, async (req) => {
-    try {
-      return await handler(req);
-    } catch (e) {
-      if (e instanceof BlyError) {
-        const status = e.code === 'BLY_FORBIDDEN' || e.code === 'BLY_SELF_CHANGE' ? 'permission-denied'
-          : e.code === 'BLY_UNAUTHENTICATED' ? 'unauthenticated'
-          : e.code === 'BLY_NOT_FOUND' || e.code === 'BLY_INVITE_INVALID' ? 'not-found'
-          : e.code === 'BLY_SLUG_TAKEN' || e.code === 'BLY_ALREADY_MEMBER' ? 'already-exists'
-          : e.code === 'BLY_INVALID' || e.code === 'BLY_INVALID_ROLE' ? 'invalid-argument'
-          : 'failed-precondition';
-        throw new HttpsError(status, e.message, { code: e.code });
-      }
-      if (e instanceof HttpsError) throw e;
-      logger.error('Erro inesperado', e);
-      throw new HttpsError('internal', 'Não foi possível concluir. Tente novamente.');
-    }
-  });
-}
-
-function requireUser(req: CallableRequest<unknown>, verified = false) {
-  const auth = req.auth;
-  if (!auth) throw new BlyError('BLY_UNAUTHENTICATED', 'Sessão expirada. Entre novamente.');
-  const email = (auth.token.email ?? '').toLowerCase();
-  if (verified && !auth.token.email_verified) {
-    throw new BlyError('BLY_EMAIL_NOT_VERIFIED', 'Confirme seu e-mail antes de continuar.');
-  }
-  return { uid: auth.uid, email, name: (auth.token.name as string | undefined) ?? '' };
-}
-
-const data = (req: CallableRequest<unknown>) => (req.data && typeof req.data === 'object' ? (req.data as Record<string, unknown>) : {});
-const reqStr = (d: Record<string, unknown>, k: string) => {
-  const v = d[k];
-  if (typeof v !== 'string' || !v.trim()) throw new BlyError('BLY_INVALID', 'Requisição inválida.');
-  return v.trim();
-};
-const companyRef = (id: string) => db.doc(`companies/${id}`);
-const memberRef = (companyId: string, uid: string) => db.doc(`companies/${companyId}/members/${uid}`);
-
-async function loadMember(companyId: string, uid: string, tx?: Transaction): Promise<Member | null> {
-  const ref = memberRef(companyId, uid);
-  const snap = tx ? await tx.get(ref) : await ref.get();
-  return snap.exists ? (snap.data() as Member) : null;
-}
-
-async function requirePerm(companyId: string, uid: string, key: string, tx?: Transaction): Promise<Member> {
-  const m = await loadMember(companyId, uid, tx);
-  if (!hasPerm(m, key)) throw new BlyError('BLY_FORBIDDEN', 'Você não tem permissão para esta ação.');
-  return m!;
-}
-
-async function profileOf(uid: string) {
-  const snap = await db.doc(`users/${uid}`).get();
-  return (snap.data() ?? {}) as { fullName?: string; email?: string };
-}
+export * from './agenda';
 
 // ============================================================= EMPRESA
 /** Cria empresa + unidade principal + vínculo de proprietário numa transação. */
@@ -352,11 +282,14 @@ export const onCompanyUpdated = onDocumentUpdated('companies/{companyId}', async
 });
 
 // ============================================================= AUDITORIA
-async function writeAudit(companyId: string, entity: string, entityId: string, before: DocumentData | undefined, after: DocumentData | undefined) {
+async function writeAudit(companyId: string, entity: string, entityId: string, before: DocumentData | undefined, after: DocumentData | undefined, personal = false) {
   const action = !before ? 'create' : !after ? 'delete' : 'update';
-  const b = redactForAudit(before);
-  const a = redactForAudit(after);
-  const fields = changedKeys(b, a);
+  const b0 = redactForAudit(before);
+  const a0 = redactForAudit(after);
+  const fields = changedKeys(b0, a0);
+  // dados pessoais de clientes (LGPD): o registro guarda só QUAIS campos mudaram, não os valores
+  const b = personal ? null : b0;
+  const a = personal ? null : a0;
   if (action === 'update' && fields.length === 0) return; // só carimbos de data mudaram
   await db.collection(`companies/${companyId}/audit`).add({
     action, entity, entityId,
@@ -376,3 +309,15 @@ export const auditMembers = onDocumentWritten('companies/{companyId}/members/{id
   writeAudit(e.params.companyId, 'member', e.params.id, e.data?.before.data(), e.data?.after.data()));
 export const auditInvitations = onDocumentWritten('companies/{companyId}/invitations/{id}', (e) =>
   writeAudit(e.params.companyId, 'invitation', e.params.id, e.data?.before.data(), e.data?.after.data()));
+
+// Fase 2 — agenda, serviços e clientes
+const auditOf = (collection: string, entity: string, personal = false) =>
+  onDocumentWritten(`companies/{companyId}/${collection}/{id}`, (e) =>
+    writeAudit(e.params.companyId, entity, e.params.id, e.data?.before.data(), e.data?.after.data(), personal));
+export const auditServices = auditOf('services', 'service');
+export const auditServiceCategories = auditOf('serviceCategories', 'serviceCategory');
+export const auditProfessionals = auditOf('professionals', 'professional');
+export const auditAppointments = auditOf('appointments', 'appointment');
+export const auditTimeOff = auditOf('timeOff', 'timeOff');
+export const auditClients = auditOf('clients', 'client', true);
+export const auditWaitlist = auditOf('waitlist', 'waitlist', true);

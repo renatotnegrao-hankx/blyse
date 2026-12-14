@@ -11,15 +11,19 @@ concurrency:
 
 jobs:
   functions:
-    name: Cloud Functions (testes + build)
+    name: Cloud Functions (unitários, integração, build)
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: firebase/functions } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: firebase/functions/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
       - run: npm ci
       - run: npm test
+      - name: Integração da agenda (emulador do Firestore)
+        run: npm run test:int
       - run: npm run build
 
   rules:

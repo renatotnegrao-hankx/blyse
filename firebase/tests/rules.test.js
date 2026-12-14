@@ -7,7 +7,7 @@ import { collectionGroup, doc, getDoc, getDocs, query, serverTimestamp, setDoc, 
 
 const ALL = JSON.parse(readFileSync(new URL('../../packages/permissions/catalog.json', import.meta.url))).permissions.map((p) => p.key);
 const PRO = ['agenda.manage_own', 'agenda.view_own', 'clients.view_own', 'commissions.view_own', 'services.view'];
-const MANAGER = ['agenda.view_all', 'team.view', 'units.manage', 'services.manage'];
+const MANAGER = ['agenda.view_all', 'agenda.manage', 'team.view', 'units.manage', 'services.manage', 'clients.view', 'clients.manage'];
 
 let env;
 const A = 'salaoA';
@@ -15,6 +15,8 @@ const B = 'studioB';
 
 const member = (uid, role, perms, status = 'active') => ({ uid, role, perms, status, overrides: {}, isProfessional: role === 'professional', displayName: uid, email: `${uid}@teste.blyse`, companyName: 'X', companySlug: 'x', companyKind: 'establishment' });
 const unit = (uid, extra = {}) => ({ name: 'Filial', isMain: false, active: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: uid, ...extra });
+const service = (extra = {}) => ({ name: 'Corte', categoryId: null, description: '', durationMin: 60, bufferMin: 0, priceCents: 8000, professionalUids: [], commissionPct: null, onlineBooking: true, active: true, order: 0, createdAt: new Date(0), updatedAt: new Date(0), updatedBy: 'ana', ...extra });
+const client = (extra = {}) => ({ name: 'Cliente Um', nameLower: 'cliente um', phone: '11999990001', email: null, birthDate: null, notes: '', preferences: '', tags: [], source: 'staff', consentAt: null, active: true, professionalUids: [], visitsCount: 0, lastVisitAt: null, createdAt: new Date(0), updatedAt: new Date(0), updatedBy: 'ana', ...extra });
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@teste.blyse`, email_verified: true }).firestore();
 
 beforeAll(async () => {
@@ -41,6 +43,11 @@ beforeEach(async () => {
     await setDoc(doc(db, `companies/${B}/units/main`), { name: 'Studio B', isMain: true, active: true, createdAt: new Date(0), updatedAt: new Date(0), updatedBy: 'bia' });
     await setDoc(doc(db, `companies/${A}/invitations/i1`), { email: 'x@y.com', tokenHash: 'h', status: 'open' });
     await setDoc(doc(db, `companies/${A}/audit/a1`), { action: 'create', entity: 'unit' });
+    await setDoc(doc(db, `companies/${A}/appointments/ap1`), { professionalUid: 'carla', clientId: 'c1', status: 'scheduled', date: '2030-01-07' });
+    await setDoc(doc(db, `companies/${A}/appointments/ap2`), { professionalUid: 'dani', clientId: 'c2', status: 'scheduled', date: '2030-01-07' });
+    await setDoc(doc(db, `companies/${A}/clients/c1`), client({ professionalUids: ['carla'] }));
+    await setDoc(doc(db, `companies/${A}/clients/c2`), client({ name: 'Outra Cliente', nameLower: 'outra cliente' }));
+    await setDoc(doc(db, `companies/${A}/services/s1`), service());
     await setDoc(doc(db, 'users/ana'), { fullName: 'Ana', email: 'ana@teste.blyse', phone: null, updatedAt: new Date(0) });
     await setDoc(doc(db, 'users/bia'), { fullName: 'Bia', email: 'bia@teste.blyse', phone: null, updatedAt: new Date(0) });
   });
@@ -149,5 +156,67 @@ describe('proprietário', () => {
     await assertSucceeds(updateDoc(doc(db, 'users/ana'), { fullName: 'Ana Souza', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, 'users/ana'), { email: 'outro@x.com', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, 'users/ana'), { acceptedTermsVersion: 'x', updatedAt: serverTimestamp() }));
+  });
+});
+
+describe('Fase 2 — serviços', () => {
+  const novo = (uid, extra = {}) => ({ ...service(extra), createdAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: uid });
+  it('gerente cria serviço válido; profissional não', async () => {
+    await assertSucceeds(addDoc(collection(as('dani'), `companies/${A}/services`), novo('dani')));
+    await assertFails(addDoc(collection(as('carla'), `companies/${A}/services`), novo('carla')));
+  });
+  it('valida duração, preço e campos', async () => {
+    const db = as('dani');
+    await assertFails(addDoc(collection(db, `companies/${A}/services`), novo('dani', { durationMin: 7 })));
+    await assertFails(addDoc(collection(db, `companies/${A}/services`), novo('dani', { priceCents: -1 })));
+    await assertFails(addDoc(collection(db, `companies/${A}/services`), novo('dani', { hacker: 1 })));
+    await assertFails(deleteDoc(doc(db, `companies/${A}/services/s1`)));
+  });
+  it('todos os membros leem serviços; outra empresa não', async () => {
+    await assertSucceeds(getDoc(doc(as('carla'), `companies/${A}/services/s1`)));
+    await assertFails(getDoc(doc(as('bia'), `companies/${A}/services/s1`)));
+  });
+});
+
+describe('Fase 2 — agenda', () => {
+  it('ninguém grava atendimento direto (só pelas Functions)', async () => {
+    await assertFails(addDoc(collection(as('ana'), `companies/${A}/appointments`), { professionalUid: 'carla', status: 'scheduled' }));
+    await assertFails(updateDoc(doc(as('ana'), `companies/${A}/appointments/ap1`), { status: 'cancelled' }));
+    await assertFails(addDoc(collection(as('ana'), `companies/${A}/timeOff`), { professionalUid: 'carla' }));
+    await assertFails(getDoc(doc(as('ana'), `companies/${A}/agendaLocks/carla_2030-01-07`)));
+  });
+  it('profissional vê só os próprios atendimentos; gerente vê todos', async () => {
+    await assertSucceeds(getDoc(doc(as('carla'), `companies/${A}/appointments/ap1`)));
+    await assertFails(getDoc(doc(as('carla'), `companies/${A}/appointments/ap2`)));
+    await assertSucceeds(getDocs(query(collection(as('carla'), `companies/${A}/appointments`), where('professionalUid', '==', 'carla'))));
+    await assertFails(getDocs(collection(as('carla'), `companies/${A}/appointments`)));
+    await assertSucceeds(getDocs(collection(as('dani'), `companies/${A}/appointments`)));
+  });
+  it('outra empresa não vê a agenda', async () => {
+    await assertFails(getDoc(doc(as('bia'), `companies/${A}/appointments/ap1`)));
+  });
+});
+
+describe('Fase 2 — clientes', () => {
+  const novo = (uid, extra = {}) => ({ ...client(extra), createdAt: serverTimestamp(), updatedAt: serverTimestamp(), updatedBy: uid });
+  it('profissional vê só clientes que atendeu', async () => {
+    await assertSucceeds(getDoc(doc(as('carla'), `companies/${A}/clients/c1`)));
+    await assertFails(getDoc(doc(as('carla'), `companies/${A}/clients/c2`)));
+    await assertSucceeds(getDocs(query(collection(as('carla'), `companies/${A}/clients`), where('professionalUids', 'array-contains', 'carla'))));
+  });
+  it('cadastro valida dados e não aceita histórico forjado', async () => {
+    const db = as('dani');
+    await assertSucceeds(addDoc(collection(db, `companies/${A}/clients`), novo('dani')));
+    await assertFails(addDoc(collection(db, `companies/${A}/clients`), novo('dani', { visitsCount: 50 })));
+    await assertFails(addDoc(collection(db, `companies/${A}/clients`), novo('dani', { professionalUids: ['dani'] })));
+    await assertFails(addDoc(collection(db, `companies/${A}/clients`), novo('dani', { phone: '123' })));
+    await assertFails(addDoc(collection(db, `companies/${A}/clients`), novo('dani', { nameLower: 'outro' })));
+    await assertFails(addDoc(collection(as('carla'), `companies/${A}/clients`), novo('carla')));
+  });
+  it('edição não altera histórico; exclusão bloqueada', async () => {
+    const db = as('dani');
+    await assertSucceeds(updateDoc(doc(db, `companies/${A}/clients/c2`), { notes: 'Prefere manhã', updatedAt: serverTimestamp(), updatedBy: 'dani' }));
+    await assertFails(updateDoc(doc(db, `companies/${A}/clients/c2`), { visitsCount: 10, updatedAt: serverTimestamp(), updatedBy: 'dani' }));
+    await assertFails(deleteDoc(doc(db, `companies/${A}/clients/c2`)));
   });
 });
