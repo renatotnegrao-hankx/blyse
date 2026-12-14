@@ -48,6 +48,11 @@ beforeEach(async () => {
     await setDoc(doc(db, `companies/${A}/clients/c1`), client({ professionalUids: ['carla'] }));
     await setDoc(doc(db, `companies/${A}/clients/c2`), client({ name: 'Outra Cliente', nameLower: 'outra cliente' }));
     await setDoc(doc(db, `companies/${A}/services/s1`), service());
+    await setDoc(doc(db, `companies/${A}/commissions/k1`), { professionalUid: 'carla', amountCents: 3200, status: 'open', date: '2030-01-07' });
+    await setDoc(doc(db, `companies/${A}/commissions/k2`), { professionalUid: 'dani', amountCents: 5000, status: 'open', date: '2030-01-07' });
+    await setDoc(doc(db, `companies/${A}/sales/v1`), { clientId: 'c1', totalCents: 8000, status: 'paid', date: '2030-01-07' });
+    await setDoc(doc(db, `companies/${A}/transactions/t1`), { kind: 'income', amountCents: 8000, status: 'paid', dueDate: '2030-01-07' });
+    await setDoc(doc(db, `companies/${A}/cashSessions/cx1`), { status: 'open', openingCents: 0 });
     await setDoc(doc(db, 'users/ana'), { fullName: 'Ana', email: 'ana@teste.blyse', phone: null, updatedAt: new Date(0) });
     await setDoc(doc(db, 'users/bia'), { fullName: 'Bia', email: 'bia@teste.blyse', phone: null, updatedAt: new Date(0) });
   });
@@ -218,5 +223,38 @@ describe('Fase 2 — clientes', () => {
     await assertSucceeds(updateDoc(doc(db, `companies/${A}/clients/c2`), { notes: 'Prefere manhã', updatedAt: serverTimestamp(), updatedBy: 'dani' }));
     await assertFails(updateDoc(doc(db, `companies/${A}/clients/c2`), { visitsCount: 10, updatedAt: serverTimestamp(), updatedBy: 'dani' }));
     await assertFails(deleteDoc(doc(db, `companies/${A}/clients/c2`)));
+  });
+});
+
+describe('Fase 3 — financeiro', () => {
+  it('profissional vê só as próprias comissões e nada do financeiro', async () => {
+    const db = as('carla');
+    await assertSucceeds(getDocs(query(collection(db, `companies/${A}/commissions`), where('professionalUid', '==', 'carla'))));
+    await assertFails(getDoc(doc(db, `companies/${A}/commissions/k2`)));
+    await assertFails(getDocs(collection(db, `companies/${A}/commissions`)));
+    await assertFails(getDoc(doc(db, `companies/${A}/transactions/t1`)));
+    await assertFails(getDoc(doc(db, `companies/${A}/sales/v1`)));
+    await assertFails(getDoc(doc(db, `companies/${A}/cashSessions/cx1`)));
+  });
+  it('gerente sem permissão financeira não lê lançamentos, caixa nem comissões', async () => {
+    const db = as('dani');
+    await assertFails(getDoc(doc(db, `companies/${A}/transactions/t1`)));
+    await assertFails(getDoc(doc(db, `companies/${A}/cashSessions/cx1`)));
+    await assertFails(getDoc(doc(db, `companies/${A}/commissions/k2`)));
+  });
+  it('proprietária lê tudo da própria empresa; outra empresa não', async () => {
+    await assertSucceeds(getDocs(collection(as('ana'), `companies/${A}/transactions`)));
+    await assertSucceeds(getDocs(collection(as('ana'), `companies/${A}/commissions`)));
+    await assertSucceeds(getDoc(doc(as('ana'), `companies/${A}/sales/v1`)));
+    await assertFails(getDoc(doc(as('bia'), `companies/${A}/transactions/t1`)));
+    await assertFails(getDoc(doc(as('bia'), `companies/${A}/sales/v1`)));
+  });
+  it('ninguém grava financeiro pelo cliente (só pelas Functions)', async () => {
+    const db = as('ana');
+    await assertFails(addDoc(collection(db, `companies/${A}/sales`), { totalCents: 1 }));
+    await assertFails(updateDoc(doc(db, `companies/${A}/transactions/t1`), { amountCents: 1 }));
+    await assertFails(setDoc(doc(db, `companies/${A}/cashState/current`), { openSessionId: 'x' }));
+    await assertFails(updateDoc(doc(db, `companies/${A}/commissions/k1`), { status: 'closed' }));
+    await assertFails(deleteDoc(doc(db, `companies/${A}/cashSessions/cx1`)));
   });
 });

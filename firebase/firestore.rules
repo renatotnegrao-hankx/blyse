@@ -183,6 +183,41 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // ------------------------------------------------ Fase 3: financeiro
+      // Tudo é gravado SOMENTE pelas Functions (transações com conferência de caixa,
+      // totais e comissões). O cliente apenas lê, conforme a permissão.
+      match /cashState/{id} {
+        allow read: if can(c, 'cash.operate') || can(c, 'payments.receive') || can(c, 'finance.view');
+        allow write: if false;
+      }
+      match /cashSessions/{id} {
+        allow read: if can(c, 'cash.operate') || can(c, 'finance.view');
+        allow write: if false;
+      }
+      match /cashMovements/{id} {
+        allow read: if can(c, 'cash.operate') || can(c, 'finance.view');
+        allow write: if false;
+      }
+      match /sales/{id} {
+        allow read: if can(c, 'finance.view') || can(c, 'cash.operate') || can(c, 'payments.receive')
+          || can(c, 'reports.financial') || can(c, 'clients.view_financial');
+        allow write: if false;
+      }
+      match /transactions/{id} {
+        allow read: if can(c, 'finance.view') || can(c, 'reports.financial');
+        allow write: if false;
+      }
+      match /commissions/{id} {
+        allow read: if can(c, 'commissions.view_all') || can(c, 'commissions.manage')
+          || (can(c, 'commissions.view_own') && resource.data.professionalUid == request.auth.uid);
+        allow write: if false;
+      }
+      match /commissionPayouts/{id} {
+        allow read: if can(c, 'commissions.view_all') || can(c, 'commissions.manage') || can(c, 'finance.view')
+          || (can(c, 'commissions.view_own') && resource.data.professionalUid == request.auth.uid);
+        allow write: if false;
+      }
+
       match /invitations/{i} {
         allow read: if can(c, 'users.manage');
         allow write: if false;

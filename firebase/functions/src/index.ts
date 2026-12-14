@@ -8,13 +8,15 @@ import { FieldValue, Timestamp, type DocumentData } from 'firebase-admin/firesto
 import { onDocumentUpdated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import type { Role } from './catalog.generated';
 import {
-  BlyError, INVITE_TTL_MS, changedKeys, checkInvite, checkSetPermission, checkUpdateMember, effectivePerms,
-  hashToken, invitationState, isRole, isTokenShape, isValidEmail, newInviteToken, parseCompanyInput, redactForAudit,
+  BlyError, INVITE_TTL_MS, checkInvite, checkSetPermission, checkUpdateMember, effectivePerms,
+  hashToken, invitationState, isRole, isTokenShape, isValidEmail, newInviteToken, parseCompanyInput,
   type MemberStatus,
 } from './domain';
+import { auditOf, writeAudit } from './audit';
 import { REGION, callable, companyRef, data, db, loadMember, memberRef, profileOf, reqStr, requirePerm, requireUser, type Member } from './http';
 
 export * from './agenda';
+export * from './financeApi';
 
 // ============================================================= EMPRESA
 /** Cria empresa + unidade principal + vínculo de proprietário numa transação. */
@@ -269,25 +271,6 @@ export const onCompanyUpdated = onDocumentUpdated('companies/{companyId}', async
 });
 
 // ============================================================= AUDITORIA
-async function writeAudit(companyId: string, entity: string, entityId: string, before: DocumentData | undefined, after: DocumentData | undefined, personal = false) {
-  const action = !before ? 'create' : !after ? 'delete' : 'update';
-  const b0 = redactForAudit(before);
-  const a0 = redactForAudit(after);
-  const fields = changedKeys(b0, a0);
-  // dados pessoais de clientes (LGPD): o registro guarda só QUAIS campos mudaram, não os valores
-  const b = personal ? null : b0;
-  const a = personal ? null : a0;
-  if (action === 'update' && fields.length === 0) return; // só carimbos de data mudaram
-  await db.collection(`companies/${companyId}/audit`).add({
-    action, entity, entityId,
-    // Quem age sempre grava updatedAt+updatedBy; sincronizações internas não mudam updatedAt.
-    actorId: after && (!before || JSON.stringify(before.updatedAt) !== JSON.stringify(after.updatedAt))
-      ? ((after.updatedBy as string | undefined) ?? null)
-      : null,
-    fields, before: b, after: a, createdAt: FieldValue.serverTimestamp(),
-  });
-}
-
 export const auditCompany = onDocumentWritten('companies/{companyId}', (e) =>
   writeAudit(e.params.companyId, 'company', e.params.companyId, e.data?.before.data(), e.data?.after.data()));
 export const auditUnits = onDocumentWritten('companies/{companyId}/units/{id}', (e) =>
@@ -298,9 +281,6 @@ export const auditInvitations = onDocumentWritten('companies/{companyId}/invitat
   writeAudit(e.params.companyId, 'invitation', e.params.id, e.data?.before.data(), e.data?.after.data()));
 
 // Fase 2 — agenda, serviços e clientes
-const auditOf = (collection: string, entity: string, personal = false) =>
-  onDocumentWritten(`companies/{companyId}/${collection}/{id}`, (e) =>
-    writeAudit(e.params.companyId, entity, e.params.id, e.data?.before.data(), e.data?.after.data(), personal));
 export const auditServices = auditOf('services', 'service');
 export const auditServiceCategories = auditOf('serviceCategories', 'serviceCategory');
 export const auditProfessionals = auditOf('professionals', 'professional');
