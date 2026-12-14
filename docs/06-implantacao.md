@@ -1,6 +1,19 @@
 # Manual de implantação (Firebase)
 
-## 1. Criar o projeto Firebase (uma vez, ~5 min)
+## Situação do projeto Firebase (14/12/2026)
+
+| Item | Situação |
+|---|---|
+| Projeto | ✅ `Blyse` — ID `blyse-1eb55` (organização Google Cloud kidsbill.com.br) |
+| Cloud Firestore | ✅ edição Standard, `(default)`, **southamerica-east1 (São Paulo)**, modo produção (nega tudo até publicar as regras) |
+| Authentication | ✅ E-mail/senha ativado |
+| App Web | ✅ "Blyse Painel Web" — configuração em `apps/web/.env.production` |
+| Google Analytics | desativado (não é usado; menos dados pessoais coletados) |
+| Plano Blaze | ⏳ pendente — necessário para Cloud Functions e Storage |
+| Publicar regras, índices e Functions | ⏳ depois do Blaze (`firebase deploy`) |
+| Apps Android/iOS | ⏳ `flutterfire configure --project=blyse-1eb55` |
+
+## 1. Criar o projeto Firebase (referência — já feito)
 
 1. Acesse https://console.firebase.google.com → **Adicionar projeto** → nome `blyse` (anote o **ID do projeto**).
 2. **Plano Blaze** (pago conforme uso): obrigatório para Cloud Functions. O uso inicial costuma ficar dentro da cota gratuita; configure um **alerta de orçamento** no Google Cloud.
@@ -16,7 +29,6 @@
 npm install -g firebase-tools
 firebase login
 cd firebase
-# troque SEU-PROJETO-FIREBASE em .firebaserc pelo ID do projeto
 npm --prefix functions install
 npm --prefix functions test           # testes das regras de negócio
 firebase deploy --only firestore,storage,functions
