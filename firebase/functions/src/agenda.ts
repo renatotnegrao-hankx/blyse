@@ -3,6 +3,7 @@
  * bloqueios e agendamento online público.
  */
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { BlyError, hasPerm, isValidEmail, onlyDigits } from './domain';
 import {
   availability, canManageAgendaOf, canViewAgendaOf, createAppointments, createTimeOff, rescheduleAppointment,
@@ -269,7 +270,7 @@ export const publicBook = callable(async (req) => {
   if (found.empty) {
     const ref = clients.doc();
     await ref.create({
-      name, phone, email: email || null, birthDate: null, notes: '', preferences: '', tags: [], source: 'online',
+      name, phone, email: email || null, birthDate: null, birthMMDD: null, notes: '', preferences: '', tags: [], source: 'online',
       consentAt: FieldValue.serverTimestamp(), active: true, professionalUids: [], visitsCount: 0, lastVisitAt: null,
       nameLower: name.toLowerCase(), createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(), updatedBy: null,
     });
@@ -295,4 +296,25 @@ export const publicBook = callable(async (req) => {
     notes: typeof d.notes === 'string' ? d.notes : '', source: 'online',
   });
   return { appointmentId: ids[0], date, time };
+});
+
+// ============================================================= SINCRONIZAÇÃO
+
+/**
+ * Mantém companies/{id}/professionals/{uid} em dia com o vínculo: quem atende
+ * aparece na agenda (com nome legível por toda a equipe); quem deixa de atender sai.
+ */
+export const syncProfessionalProfile = onDocumentWritten('companies/{companyId}/members/{uid}', async (e) => {
+  const after = e.data?.after.data();
+  const ref = db.doc(`companies/${e.params.companyId}/professionals/${e.params.uid}`);
+  const snap = await ref.get();
+  const inAgenda = Boolean(after && after.status === 'active' && after.isProfessional);
+  if (inAgenda) {
+    await ref.set({
+      uid: e.params.uid, displayName: after!.displayName ?? '', inAgenda: true,
+      ...(snap.exists ? {} : { workingHours: {}, specialties: [], color: '#D00072', bio: '', acceptsOnline: true, active: true }),
+    }, { merge: true });
+  } else if (snap.exists && snap.get('inAgenda') !== false) {
+    await ref.set({ inAgenda: false }, { merge: true });
+  }
 });

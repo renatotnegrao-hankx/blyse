@@ -143,13 +143,14 @@ service cloud.firestore {
       // ------------------------------------------------ Fase 2: clientes
       match /clients/{id} {
         function validClient(d) {
-          return d.keys().hasOnly(['name', 'nameLower', 'phone', 'email', 'birthDate', 'notes', 'preferences', 'tags', 'source',
+          return d.keys().hasOnly(['name', 'nameLower', 'phone', 'email', 'birthDate', 'birthMMDD', 'notes', 'preferences', 'tags', 'source',
                                    'consentAt', 'active', 'professionalUids', 'visitsCount', 'lastVisitAt', 'createdAt', 'updatedAt', 'updatedBy'])
             && d.name is string && d.name.size() >= 2 && d.name.size() <= 120
             && d.nameLower == d.name.lower()
             && optMatch(d, 'phone', '^[0-9]{10,13}$')
             && optMatch(d, 'email', '^[^@ ]+@[^@ ]+[.][^@ ]+$')
             && optMatch(d, 'birthDate', '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && optMatch(d, 'birthMMDD', '^[0-9]{4}$')
             && optStr(d, 'notes', 2000) && optStr(d, 'preferences', 1000)
             && (!('tags' in d) || (d.tags is list && d.tags.size() <= 10))
             && d.active is bool

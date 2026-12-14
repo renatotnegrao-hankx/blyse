@@ -5,6 +5,7 @@ import { Alert, Badge, Card } from '@/components/ui';
 import { SPECIALTIES } from '@/lib/catalog';
 import { useCompany } from '@/lib/session';
 import { CompanyForm } from './company-form';
+import { ScheduleSettings } from './schedule-settings';
 
 export default function SettingsPage() {
   const { company, can } = useCompany();
@@ -28,6 +29,8 @@ export default function SettingsPage() {
       <Card title="Dados da empresa">
         <CompanyForm key={company.updatedAt?.toString?.() ?? company.id} company={company} specialties={[...SPECIALTIES]} readOnly={!canEdit} />
       </Card>
+
+      <ScheduleSettings key={company.updatedAt?.toString?.() ?? company.id} />
 
       <Card title="Plano" flat>
         <div className="bl-row">

@@ -17,10 +17,10 @@ export function navFor(companyId: string): NavItem[] {
   const base = `/app/${companyId}`;
   return [
     { key: 'dashboard', label: 'Início', href: base, phase: 1, icon: 'home' },
-    { key: 'agenda', label: 'Agenda', href: null, phase: 2, icon: 'calendar', permission: ['agenda.view_all', 'agenda.view_own'] },
-    { key: 'clientes', label: 'Clientes', href: null, phase: 2, icon: 'users', permission: ['clients.view', 'clients.view_own'] },
-    { key: 'servicos', label: 'Serviços', href: null, phase: 2, icon: 'scissors', permission: 'services.view' },
-    { key: 'profissionais', label: 'Profissionais', href: null, phase: 2, icon: 'user-star', permission: 'team.view' },
+    { key: 'agenda', label: 'Agenda', href: `${base}/agenda`, phase: 2, icon: 'calendar', permission: ['agenda.view_all', 'agenda.view_own'] },
+    { key: 'clientes', label: 'Clientes', href: `${base}/clientes`, phase: 2, icon: 'users', permission: ['clients.view', 'clients.view_own'] },
+    { key: 'servicos', label: 'Serviços', href: `${base}/servicos`, phase: 2, icon: 'scissors', permission: 'services.view' },
+    { key: 'profissionais', label: 'Profissionais', href: `${base}/profissionais`, phase: 2, icon: 'user-star', permission: ['team.view', 'team.manage'] },
     { key: 'comissoes', label: 'Comissões', href: null, phase: 3, icon: 'percent', permission: ['commissions.view_all', 'commissions.view_own'] },
     { key: 'financeiro', label: 'Financeiro', href: null, phase: 3, icon: 'wallet', permission: 'finance.view' },
     { key: 'contas', label: 'Contas a pagar e receber', href: null, phase: 3, icon: 'receipt', permission: 'finance.view' },

@@ -1,5 +1,5 @@
 'use client';
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from './index';
 
@@ -78,5 +78,29 @@ export function CopyField({ value, label }: { value: string; label: string }) {
       </div>
       <span ref={ref} className="bl-hint" aria-live="polite" />
     </div>
+  );
+}
+
+/** Janela modal acessível (<dialog> nativo: foco preso, Esc fecha). */
+export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className={`bl-dialog${wide ? ' bl-dialog--wide' : ''}`} aria-label={title} onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      {open && (
+        <div className="bl-dialog-body">
+          <div className="bl-row" style={{ flexWrap: 'nowrap' }}>
+            <h2 className="bl-h2" style={{ flex: 1 }}>{title}</h2>
+            <Button type="button" variant="ghost" size="sm" onClick={onClose} aria-label="Fechar">✕</Button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
   );
 }
