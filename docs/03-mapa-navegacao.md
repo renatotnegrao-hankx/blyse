@@ -10,10 +10,10 @@ Legenda: ✅ implementado na Fase 1 · 🔜 fase indicada
 | 4.1 Acesso | Cadastro de estabelecimento / autônomo (com especialidades) | `/empresas/nova` | ✅ |
 | — | Aceitar convite | `/convite` | ✅ |
 | 4.2 Configuração inicial | Endereço, serviços, preços, horários, profissionais, comissões, pagamentos, agenda, notificações, agendamento online, conclusão | `/configuracao/*` | 🔜 Fase 2 (dados da empresa e unidades já no painel web) |
-| 4.3 Dashboard | Início com próximos passos | `/app` (aba Início) | ✅ estrutura · indicadores 🔜 Fases 2–3 |
-| 4.4 Agenda | 17 telas | `/app` (aba Agenda) | 🔜 Fase 2 |
-| 4.5 Clientes | 11 telas | `/app` (aba Clientes) | 🔜 Fase 2 |
-| 4.6 Serviços · 4.7 Equipe | 21 telas | aba Mais | 🔜 Fase 2 |
+| 4.3 Dashboard | Início com próximos passos | `/app` (aba Início) | ✅ estrutura · indicadores 🔜 Fase 3 |
+| 4.4 Agenda | Agenda diária, por profissional, novo agendamento, detalhes, cancelar, histórico | `/app` (aba Agenda) | ✅ Fase 2 (semana/mês, reagendar, bloqueios, folgas, férias, lista de espera, encaixe e recorrência no painel web) |
+| 4.5 Clientes | Lista, cadastro, perfil, histórico, preferências | `/app` (aba Clientes) | ✅ Fase 2 (aniversários, inativos e edição completa no painel; fotos 🔜) |
+| 4.6 Serviços · 4.7 Equipe | Cadastro, preços, duração, intervalos, habilitados, horários, folgas | painel web | ✅ Fase 2 no painel · metas/fechamento 🔜 Fase 3 |
 | 4.8 Financeiro | 18 telas | aba Mais | 🔜 Fase 3 |
 | 4.9 Pacotes · 4.10 Estoque | 20 telas | aba Mais | 🔜 Fase 4 |
 | 4.11 Relatórios | 11 telas | aba Mais | 🔜 Fase 3 |
@@ -27,10 +27,10 @@ Navegação inferior: **Início · Agenda · Clientes · Mais**.
 | # | Área | Rota | Status |
 |---|---|---|---|
 | 1 | Dashboard executivo | `/app/[empresa]` | ✅ implantação + resumo · indicadores 🔜 |
-| 2 | Agenda consolidada | — | 🔜 Fase 2 |
-| 3 | Clientes | — | 🔜 Fase 2 |
-| 4 | Serviços | — | 🔜 Fase 2 |
-| 5 | Profissionais | — | 🔜 Fase 2 |
+| 2 | Agenda consolidada | `/app/[empresa]/agenda` | ✅ |
+| 3 | Clientes | `/app/[empresa]/clientes`, `/clientes/[id]` | ✅ |
+| 4 | Serviços | `/app/[empresa]/servicos` | ✅ |
+| 5 | Profissionais | `/app/[empresa]/profissionais`, `/profissionais/[pessoa]` | ✅ |
 | 6 | Comissões | — | 🔜 Fase 3 |
 | 7 | Financeiro | — | 🔜 Fase 3 |
 | 8 | Contas a pagar e receber | — | 🔜 Fase 3 |
@@ -48,5 +48,7 @@ Navegação inferior: **Início · Agenda · Clientes · Mais**.
 | 20 | Assinatura e faturamento | — | 🔜 Fase 4 |
 
 Áreas futuras aparecem no menu como itens **não clicáveis** com o selo "Fase N" (sem botões decorativos) e ficam ocultas para quem não teria permissão.
+
+Página pública de agendamento online: `/agendar/[link-da-empresa]`.
 
 Rotas públicas do painel: `/entrar`, `/criar-conta`, `/recuperar-senha`, `/termos`, `/privacidade`, `/design-system`. As demais exigem login com e-mail confirmado (`RequireAuth` em `src/lib/session.tsx`); a proteção dos dados em si é feita pelas Security Rules.

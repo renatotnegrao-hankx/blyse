@@ -11,7 +11,9 @@ Plataforma SaaS de gestão profissional para negócios de beleza — salões, ba
 | Permissões | `packages/permissions` | catálogo e matriz por perfil |
 
 ## Status
-**Fase 1 — Fundação** entregue sobre Firebase: banco multiempresa, autenticação, perfis e permissões, convites, auditoria, Design System, painel web e telas de acesso do app. Detalhes e pendências em [`docs/07-relatorio-fase-1.md`](docs/07-relatorio-fase-1.md).
+- **Fase 1 — Fundação** ✅ banco multiempresa, autenticação, perfis e permissões, convites, auditoria, Design System. [Relatório](docs/07-relatorio-fase-1.md)
+- **Fase 2 — MVP** ✅ agenda com conflito bloqueado, serviços, profissionais (horários, folgas, férias), clientes, lista de espera e agendamento online. [Relatório](docs/08-relatorio-fase-2.md)
+- Próxima: **Fase 3 — Gestão** (financeiro, caixa, comissões, relatórios).
 
 ## Documentação
 1. [Diagnóstico técnico](docs/01-diagnostico.md)
@@ -21,11 +23,12 @@ Plataforma SaaS de gestão profissional para negócios de beleza — salões, ba
 5. [Design System](docs/05-design-system.md)
 6. [Manual de implantação](docs/06-implantacao.md)
 7. [Relatório da Fase 1](docs/07-relatorio-fase-1.md)
+8. [Relatório da Fase 2](docs/08-relatorio-fase-2.md)
 
 ## Comandos rápidos
 ```bash
 node packages/design-tokens/build.mjs && node packages/permissions/build.mjs
-cd firebase/functions && npm install && npm test && npm run build
+cd firebase/functions && npm install && npm test && npm run test:int && npm run build   # integração requer Java
 cd firebase/tests && npm install && npm test          # Security Rules (requer Java)
 cd apps/web && npm install && npm test && npm run build
 cd apps/mobile && flutter pub get && flutter test

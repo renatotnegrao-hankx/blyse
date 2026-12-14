@@ -47,10 +47,17 @@ Tudo roda na região **southamerica-east1 (São Paulo)**.
 | `companies/{id}/units/{unitId}` | Unidades (uma principal) | membros ativos | quem tem `units.manage` (campos validados; sem exclusão) |
 | `companies/{id}/invitations/{id}` | Convites (token só em hash SHA-256, 7 dias) | `users.manage` | Functions |
 | `companies/{id}/audit/{id}` | Registro imutável de alterações | `audit.view` | só gatilhos das Functions |
+| `companies/{id}/services`, `serviceCategories` | Serviços e categorias | membros ativos | `services.manage` (validado nas regras) |
+| `companies/{id}/professionals/{uid}` | Horários, cor, especialidades de quem atende | membros ativos | Functions (`saveProfessional`) |
+| `companies/{id}/appointments` | Atendimentos | `agenda.view_all` ou o próprio profissional | só Functions (transação anti-conflito) |
+| `companies/{id}/timeOff` | Folgas, férias, bloqueios | agenda/equipe ou o próprio | só Functions |
+| `companies/{id}/agendaLocks/{uid}_{data}` | Trava da agenda por profissional/dia | ninguém | só Functions |
+| `companies/{id}/clients` | Clientes | `clients.view` ou quem atendeu (`clients.view_own`) | `clients.manage` (histórico só pelas Functions) |
+| `companies/{id}/waitlist` | Lista de espera | `agenda.view_all` | `agenda.manage` |
 | `slugs/{slug}` | Unicidade do link de agendamento | ninguém | Functions |
 
 "Minhas empresas" = consulta `collectionGroup('members').where('uid', '==', meuUid)`.
 
 ## Como as próximas fases se encaixam
 
-Toda coleção nova fica sob `companies/{id}/…`, com regra `can(c, '<permissão>')`, validação de campos nas regras ou escrita via Function, e gatilho de auditoria. Para a agenda (Fase 2), a criação de agendamentos será uma Cloud Function transacional que bloqueia conflitos de horário por profissional (o Firestore não tem restrição de exclusão como o PostgreSQL, então a verificação fica na transação).
+Toda coleção nova fica sob `companies/{id}/…`, com regra `can(c, '<permissão>')`, validação de campos nas regras ou escrita via Function, e gatilho de auditoria. A agenda (Fase 2) usa uma trava por profissional/dia (`agendaLocks`) lida e gravada na mesma transação que cria, reagenda ou reativa um atendimento ou lança um bloqueio — assim duas operações concorrentes no mesmo dia são serializadas e a segunda enxerga a primeira.
