@@ -61,6 +61,6 @@ describe('mensagens de erro', () => {
     expect(friendlyError({ code: 'auth/invalid-credential' })).toBe('E-mail ou senha incorretos.');
   });
   it('erro desconhecido usa a mensagem padrão', () => {
-    expect(friendlyError({ code: 'functions/internal', message: 'stack trace' })).toBe('Não foi possível concluir. Tente novamente.');
+    expect(friendlyError({ code: 'functions/internal', message: 'stack trace' })).toBe('Não foi possível concluir. Tente novamente. (código: internal)');
   });
 });
