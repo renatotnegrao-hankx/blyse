@@ -8,6 +8,8 @@ import '../../data/models.dart';
 import '../../data/repositories.dart';
 import '../../theme/blyse_tokens.dart';
 import '../../widgets/blyse_widgets.dart';
+import '../agenda/agenda_tab.dart';
+import '../clients/clients_tab.dart';
 
 /// Empresa atual resolvida a partir do id selecionado.
 final currentCompanyProvider = Provider.autoDispose<AsyncValue<MyCompany?>>((ref) {
@@ -52,10 +54,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         }
         final pages = [
           _DashboardTab(company: c),
-          const _ComingSoonTab(title: 'Agenda', icon: Icons.calendar_month_outlined, phase: 2,
-              text: 'Agenda diária, semanal e mensal, novos agendamentos, encaixes e bloqueios.'),
-          const _ComingSoonTab(title: 'Clientes', icon: Icons.people_outline, phase: 2,
-              text: 'Cadastro, histórico de atendimentos, preferências e aniversários.'),
+          AgendaTab(company: c),
+          ClientsTab(company: c),
           _MoreTab(company: c),
         ];
         return Scaffold(
@@ -95,9 +95,9 @@ class _DashboardTab extends ConsumerWidget {
             const Text('Próximos passos', style: BlyseType.h3),
             const Gap(BlyseSpace.s3),
             const _Step(label: 'Dados do negócio, unidades e equipe', note: 'Disponível no painel web'),
-            const _Step(label: 'Serviços, preços e duração', phase: 2),
-            const _Step(label: 'Horários de funcionamento', phase: 2),
-            const _Step(label: 'Agendamento online', phase: 2),
+            const _Step(label: 'Serviços, preços e duração', note: 'Painel web → Serviços'),
+            const _Step(label: 'Horários de funcionamento', note: 'Painel web → Configurações'),
+            const _Step(label: 'Agendamento online', note: 'Painel web → Configurações'),
           ]),
         ),
       ),
@@ -106,7 +106,7 @@ class _DashboardTab extends ConsumerWidget {
         child: EmptyState(
           icon: Icons.event_available_outlined,
           title: 'Atendimentos de hoje',
-          description: 'Faturamento do dia, próximos agendamentos e ocupação aparecerão aqui com dados reais a partir das Fases 2 e 3.',
+          description: 'Veja e gerencie os atendimentos do dia na aba Agenda. Faturamento e ocupação chegam com o financeiro (Fase 3).',
         ),
       ),
     ]);
@@ -134,21 +134,6 @@ class _Step extends StatelessWidget {
           if (phase != null) PhaseBadge(phase!),
         ]),
       );
-}
-
-class _ComingSoonTab extends StatelessWidget {
-  const _ComingSoonTab({required this.title, required this.icon, required this.phase, required this.text});
-  final String title;
-  final IconData icon;
-  final int phase;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(BlyseSpace.s5), children: [
-        Row(children: [Expanded(child: Text(title, style: BlyseType.h1)), PhaseBadge(phase)]),
-        const Gap(BlyseSpace.s6),
-        EmptyState(icon: icon, title: 'Chega na Fase $phase', description: text),
-      ]);
 }
 
 class _MoreTab extends ConsumerWidget {
@@ -183,7 +168,7 @@ class _MoreTab extends ConsumerWidget {
       Card(
         child: Column(children: [
           for (final (label, phase) in const [
-            ('Serviços', 2), ('Equipe', 2), ('Financeiro e caixa', 3), ('Comissões', 3), ('Relatórios', 3),
+            ('Financeiro e caixa', 3), ('Comissões', 3), ('Relatórios', 3),
             ('Pacotes e assinaturas', 4), ('Estoque', 4), ('WhatsApp e automações', 5),
           ])
             ListTile(title: Text(label, style: BlyseType.body.copyWith(color: BlyseColors.neutralTextSecondary)), trailing: PhaseBadge(phase), enabled: false),
