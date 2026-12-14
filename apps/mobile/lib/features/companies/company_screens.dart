@@ -26,7 +26,7 @@ class _CompanySelectScreenState extends ConsumerState<CompanySelectScreen> {
   Widget build(BuildContext context) {
     final companies = ref.watch(myCompaniesProvider);
     final user = ref.watch(authRepositoryProvider).currentUser;
-    final firstName = (user?.userMetadata?['full_name'] as String? ?? '').split(' ').first;
+    final firstName = (user?.displayName ?? '').split(' ').first;
 
     return Scaffold(
       appBar: AppBar(
@@ -165,7 +165,7 @@ class _CreateCompanyScreenState extends ConsumerState<CreateCompanyScreen> {
             child: ListView(
               padding: const EdgeInsets.all(BlyseSpace.s5),
               children: [
-                Text('Como você vai usar o Blyse?', style: BlyseType.label),
+                const Text('Como você vai usar o Blyse?', style: BlyseType.label),
                 const Gap(BlyseSpace.s2),
                 SegmentedButton<CompanyKind>(
                   segments: const [
@@ -198,7 +198,7 @@ class _CreateCompanyScreenState extends ConsumerState<CreateCompanyScreen> {
                   validator: (v) => isValidSlug(slugify(v ?? '')) ? null : 'Use de 3 a 48 letras minúsculas, números e hífens.',
                 ),
                 const Gap(BlyseSpace.s5),
-                Text('Especialidades', style: BlyseType.label),
+                const Text('Especialidades', style: BlyseType.label),
                 const Gap(BlyseSpace.s2),
                 Wrap(spacing: BlyseSpace.s2, runSpacing: BlyseSpace.s2, children: [
                   for (final (value, label) in specialties)
@@ -290,7 +290,7 @@ class _AcceptInviteScreenState extends ConsumerState<AcceptInviteScreen> {
         appBar: AppBar(title: const Text('Aceitar convite')),
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.all(BlyseSpace.s5), children: [
-            Text('Cole o link de convite que a empresa enviou para você.', style: BlyseType.body),
+            const Text('Cole o link de convite que a empresa enviou para você.', style: BlyseType.body),
             const Gap(BlyseSpace.s4),
             Form(
               key: _form,

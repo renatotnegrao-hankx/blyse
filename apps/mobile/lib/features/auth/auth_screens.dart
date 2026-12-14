@@ -63,7 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with _Busy {
   Widget build(BuildContext context) => AuthScaffold(children: [
         const BlyseLogo(size: 40),
         const Gap(BlyseSpace.s6),
-        Text('Acesse sua conta', style: BlyseType.h1),
+        const Text('Acesse sua conta', style: BlyseType.h1),
         const Gap(BlyseSpace.s1),
         Text('Entre para gerenciar seu negócio.', style: BlyseType.body.copyWith(color: BlyseColors.neutralTextSecondary)),
         const Gap(BlyseSpace.s6),
@@ -146,7 +146,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with _Busy {
 
   @override
   Widget build(BuildContext context) => AuthScaffold(showBack: true, children: [
-        Text('Crie sua conta', style: BlyseType.h1),
+        const Text('Crie sua conta', style: BlyseType.h1),
         const Gap(BlyseSpace.s1),
         Text('Depois você cadastra seu estabelecimento ou seu atendimento autônomo.',
             style: BlyseType.body.copyWith(color: BlyseColors.neutralTextSecondary)),
@@ -217,7 +217,7 @@ class _TermsDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AlertDialog(
         title: const Text('Termos e Privacidade'),
-        content: Text(
+        content: const Text(
           'Texto jurídico pendente de redação e revisão por advogado(a) antes da publicação comercial.\n\n'
           'Versão registrada no aceite: ${AppConfig.termsVersion}\n'
           'Versão completa: ${AppConfig.siteUrl}/termos',
@@ -255,7 +255,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> wit
 
   @override
   Widget build(BuildContext context) => AuthScaffold(showBack: true, children: [
-        Text('Recuperar senha', style: BlyseType.h1),
+        const Text('Recuperar senha', style: BlyseType.h1),
         const Gap(BlyseSpace.s1),
         Text('Enviaremos um link para criar uma nova senha.', style: BlyseType.body.copyWith(color: BlyseColors.neutralTextSecondary)),
         const Gap(BlyseSpace.s6),

@@ -1,6 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 
 /// Converte erros do Firebase em mensagens claras (mesma regra do painel web).
 String friendlyError(Object error, {String fallback = 'Não foi possível concluir. Tente novamente.'}) {

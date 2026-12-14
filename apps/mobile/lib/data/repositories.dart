@@ -104,7 +104,7 @@ final class CompanyRepository {
     return res.data['companyId'] as String;
   }
 
-  /// Aceita convite recebido por link (o token vem do link /convite/<token>).
+  /// Aceita convite recebido por link (o token vem do link `/convite/<token>`).
   Future<String> acceptInvitation(String token) async {
     final res = await _functions.httpsCallable('acceptInvitation').call<Map<String, dynamic>>({'token': token.trim()});
     return res.data['companyId'] as String;

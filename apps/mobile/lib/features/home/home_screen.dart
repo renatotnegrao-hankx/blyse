@@ -83,7 +83,7 @@ class _DashboardTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authRepositoryProvider).currentUser;
-    final firstName = (user?.userMetadata?['full_name'] as String? ?? '').split(' ').first;
+    final firstName = (user?.displayName ?? '').split(' ').first;
     return ListView(padding: const EdgeInsets.all(BlyseSpace.s5), children: [
       Text(firstName.isEmpty ? 'Olá!' : 'Olá, $firstName!', style: BlyseType.h1),
       Text(company.tradeName, style: BlyseType.body.copyWith(color: BlyseColors.neutralTextSecondary)),
@@ -92,7 +92,7 @@ class _DashboardTab extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(BlyseSpace.s4),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Próximos passos', style: BlyseType.h3),
+            const Text('Próximos passos', style: BlyseType.h3),
             const Gap(BlyseSpace.s3),
             const _Step(label: 'Dados do negócio, unidades e equipe', note: 'Disponível no painel web'),
             const _Step(label: 'Serviços, preços e duração', phase: 2),
@@ -159,7 +159,7 @@ class _MoreTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final canManage = company.can('users.manage');
     return ListView(padding: const EdgeInsets.all(BlyseSpace.s5), children: [
-      Text('Mais', style: BlyseType.h1),
+      const Text('Mais', style: BlyseType.h1),
       const Gap(BlyseSpace.s4),
       Card(
         child: Column(children: [

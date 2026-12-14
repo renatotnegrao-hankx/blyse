@@ -58,5 +58,5 @@ jobs:
         with: { channel: stable, cache: true }
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test || echo "::warning::Formatação pendente (rode dart format)"
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos   # avisos informativos (ex.: migração para material_ui) não bloqueiam
       - run: flutter test
