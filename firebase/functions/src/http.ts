@@ -20,7 +20,7 @@ export type Member = {
 // ------------------------------------------------------------------ utilidades
 /** Executa a função convertendo erros de negócio em HttpsError com o código BLY_*. */
 export function callable<T, R>(handler: (req: CallableRequest<T>) => Promise<R>) {
-  return onCall<T, Promise<R>>({ region: REGION, cors: true }, async (req) => {
+  return onCall<T, Promise<R>>({ region: REGION, cors: true, invoker: 'public' }, async (req) => {
     try {
       return await handler(req);
     } catch (e) {

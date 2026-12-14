@@ -52,5 +52,16 @@ jobs:
       - name: Publicar
         working-directory: firebase
         run: ./functions/node_modules/.bin/firebase deploy --only firestore,storage,functions,hosting --project "$PROJECT_ID" --non-interactive --force
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Liberar a chamada das funções pelo navegador
+        # Funções "callable" precisam aceitar requisições do navegador (o login é verificado
+        # dentro de cada função). O Firebase só aplica isso na criação; aqui garantimos sempre.
+        run: |
+          for f in updateCompanySchedule saveProfessional getAvailability createAppointment updateAppointment changeAppointmentStatus addTimeOff removeTimeOff publicCompany publicAvailability publicBook createCompany updateCompany createInvitation revokeInvitation invitationPreview acceptInvitation updateMember setMemberPermission completeSignup; do
+            svc=$(echo "$f" | tr '[:upper:]' '[:lower:]')
+            gcloud run services add-iam-policy-binding "$svc" --region southamerica-east1 --project "$PROJECT_ID" \
+              --member=allUsers --role=roles/run.invoker --quiet >/dev/null
+            echo "ok $f"
+          done
       - name: Endereço do painel
         run: echo "Painel publicado em https://$PROJECT_ID.web.app" >> "$GITHUB_STEP_SUMMARY"
