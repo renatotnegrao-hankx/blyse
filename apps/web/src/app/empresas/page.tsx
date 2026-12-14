@@ -18,7 +18,7 @@ function Companies() {
 
   // Com uma única empresa, vai direto para o painel (exceto se pediu para trocar)
   useEffect(() => {
-    if (!loading && companies.length === 1 && !trocar) router.replace(`/app/${companies[0]!.companyId}`);
+    if (!loading && companies.length === 1 && !trocar) router.replace(`/app?e=${companies[0]!.companyId}`);
   }, [loading, companies, trocar, router]);
 
   const name = user?.displayName?.split(' ')[0];
@@ -52,7 +52,7 @@ function Companies() {
         ) : (
           <nav className="bl-stack-sm" aria-label="Suas empresas">
             {companies.map((c) => (
-              <Link key={c.companyId} href={`/app/${c.companyId}`} className="bl-company">
+              <Link key={c.companyId} href={`/app?e=${c.companyId}`} className="bl-company">
                 <span className="bl-company-logo" aria-hidden>{c.companyName.slice(0, 1).toUpperCase()}</span>
                 <span className="bl-stack-sm" style={{ gap: 2, flex: 1 }}>
                   <strong>{c.companyName}</strong>

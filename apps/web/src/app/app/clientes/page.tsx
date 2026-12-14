@@ -87,7 +87,7 @@ export default function ClientsPage() {
         ) : (
           <>
             {rows.map((c) => (
-              <Link key={c.id} href={`/app/${company.id}/clientes/${c.id}`} className="bl-list-item" style={{ color: 'inherit', textDecoration: 'none' }}>
+              <Link key={c.id} href={`/app/clientes/ver?e=${company.id}&id=${c.id}`} className="bl-list-item" style={{ color: 'inherit', textDecoration: 'none' }}>
                 <Avatar name={c.name} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <strong>{c.name}</strong>

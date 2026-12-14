@@ -41,7 +41,7 @@ function Agenda() {
   useEffect(() => {
     if (params.get('novo') === '1') {
       setCreating({ date: todayISO(), clientId: params.get('cliente') ?? undefined });
-      router.replace(`/app/${company.id}/agenda`);
+      router.replace(`/app/agenda?e=${company.id}`);
     }
   }, [params, router, company.id]);
 

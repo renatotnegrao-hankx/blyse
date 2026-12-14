@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarOff, Plus } from 'lucide-react';
 import { collection, doc, onSnapshot, orderBy, query, where } from 'firebase/firestore';
@@ -64,7 +64,7 @@ function TimeOffForm({ uid, onDone, blockOnly }: { uid: string; onDone: (msg: st
 }
 
 export default function ProfessionalPage() {
-  const { uid } = useParams<{ uid: string }>();
+  const uid = useSearchParams().get('uid') ?? '';
   const { company, can, member } = useCompany();
   const db = requireFb().db;
   const canManage = can('team.manage');
@@ -115,7 +115,7 @@ export default function ProfessionalPage() {
 
   return (
     <>
-      <Link href={`/app/${company.id}/profissionais`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Profissionais</Link>
+      <Link href={`/app/profissionais?e=${company.id}`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Profissionais</Link>
       <div className="bl-page-header">
         <div className="bl-row" style={{ flexWrap: 'nowrap' }}>
           <Avatar name={pro.displayName} />

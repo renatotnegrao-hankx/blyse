@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useActionState } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { Alert, FormMessage, Logo, TextField } from '@/components/ui';
@@ -10,7 +10,10 @@ import { requireFb } from '@/lib/firebase';
 import { RedirectIfSignedIn } from '@/lib/session';
 import { isValidEmail, safeNext } from '@/lib/validation';
 
-export function LoginForm({ next, linkError }: { next: string; linkError: boolean }) {
+export function LoginForm() {
+  const sp = useSearchParams();
+  const next = sp.get('next') ?? '';
+  const linkError = sp.get('erro') === 'link';
   const router = useRouter();
   const [state, action] = useActionState(async (_: ActionState, fd: FormData): Promise<ActionState> => {
     const email = String(fd.get('email') ?? '').trim().toLowerCase();

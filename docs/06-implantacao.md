@@ -12,8 +12,11 @@
 | Plano Blaze | ✅ ativo, com orçamento configurado |
 | Storage | ✅ bucket `blyse-1eb55.firebasestorage.app` em southamerica-east1, modo produção |
 | Publicação automática | `.github/workflows/deploy.yml`: após o CI passar no `main`, publica regras, índices, Storage e Functions. Autenticação sem chave (Workload Identity Federation) — configurada uma vez por `firebase/setup/github-deploy-setup.sh` no Cloud Shell |
-| Site (painel) | Firebase App Hosting ligado ao GitHub, raiz `apps/web`, publica a cada envio ao `main` |
-| Apps Android/iOS | ⏳ `flutterfire configure --project=blyse-1eb55` |
+| Site (painel) | **https://blyse-1eb55.web.app** — Firebase Hosting. O `deploy.yml` gera a exportação estática do Next.js (`apps/web/out`) e publica junto com o resto. Endereços antigos `/convite/<token>` e `/agendar/<slug>` são redirecionados para `?t=` / `?s=` |
+| App Android | `.github/workflows/android.yml`: após o CI passar no `main` (ou manualmente), registra o app `br.com.blyse.app` no Firebase se preciso, gera `lib/firebase_options.dart`, a pasta `android/` e o **AAB assinado** (artefato `blyse-android-aab`, 90 dias; símbolos de ofuscação em `blyse-android-simbolos`, 1 ano). versionCode = número da execução |
+| Chave de upload Android | Gerada em 14/12/2026 (alias `blyse-upload`, SHA-1 `66:4E:7D:E2:90:E8:6B:4B:5C:98:F3:EC:D1:9F:41:C8:E1:7F:C0:BD`). Fica nos segredos `ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD` do GitHub; cópia de segurança com a responsável pelo projeto — **nunca no repositório** |
+| App iOS | ⏳ pendente (conta Apple Developer, app no Firebase, assinatura) |
+| Domínio próprio | ⏳ pendente: Hosting → Adicionar domínio personalizado; depois incluir em Authentication → Domínios autorizados |
 
 ## 1. Criar o projeto Firebase (referência — já feito)
 
@@ -53,13 +56,14 @@ npm install
 npm run dev                    # http://localhost:3000
 npm test && npm run build
 ```
-Hospedagem: Vercel (raiz `apps/web`) ou Firebase App Hosting, com as variáveis de `.env.example`.
+Hospedagem: Firebase Hosting com exportação estática (`output: 'export'` em `next.config.ts`; `npm run build` gera `apps/web/out`). Como não há servidor, as telas com identificadores usam parâmetros na URL (`/app?e=<empresa>`, `/app/clientes/ver?e=&id=`, `/convite?t=`, `/agendar?s=`). Cabeçalhos de segurança e redirecionamentos ficam em `firebase/firebase.json` (`hosting`).
 
 ## 5. App mobile
 
 ```bash
 cd apps/mobile
-flutter create . --org io.blyse --project-name blyse --platforms ios,android   # gera android/ e ios/ (uma vez)
+flutter create . --org br.com.blyse --project-name blyse --platforms android     # gera android/ (uma vez)
+python3 tool/android_setup.py .                                                 # applicationId br.com.blyse.app, minSdk 23, assinatura
 dart pub global activate flutterfire_cli
 flutterfire configure --project=<ID-do-projeto> --platforms=android,ios       # gera lib/firebase_options.dart
 flutter pub upgrade --major-versions   # alinha os pacotes FlutterFire às versões atuais

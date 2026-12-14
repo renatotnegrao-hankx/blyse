@@ -27,7 +27,7 @@ export function NewCompanyForm({ specialties }: { specialties: Array<{ value: st
         tradeName, slug: slugValue, kind: fd.get('kind') === 'autonomous' ? 'autonomous' : 'establishment',
         specialties: chosen, phone: onlyDigits(phone), document: onlyDigits(document),
       });
-      router.replace(`/app/${companyId}?bemvindo=1`);
+      router.replace(`/app?e=${companyId}&bemvindo=1`);
       return { ok: true, message: null };
     } catch (e) {
       const message = friendlyError(e, 'Não foi possível cadastrar o negócio.');

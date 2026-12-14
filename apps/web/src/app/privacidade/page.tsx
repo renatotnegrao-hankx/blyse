@@ -13,7 +13,7 @@ export default function Page() {
       <Alert tone="warning">
         Texto jurídico pendente: este documento precisa ser redigido e revisado por advogado(a) antes da
         publicação comercial do Blyse (LGPD: controlador, operador, finalidades, bases legais, retenção,
-        compartilhamento com Supabase, Mercado Pago e Meta/WhatsApp, e canal do encarregado).
+        compartilhamento com Google Firebase, Mercado Pago e Meta/WhatsApp, e canal do encarregado).
       </Alert>
       <p className="bl-muted">Versão de referência registrada no aceite: <strong>{TERMS_VERSION}</strong></p>
     </main>

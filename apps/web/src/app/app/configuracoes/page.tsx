@@ -21,7 +21,7 @@ export default function SettingsPage() {
         </div>
         <span className="bl-spacer" />
         {can('audit.view') && (
-          <Link href={`/app/${company.id}/configuracoes/auditoria`} className="bl-btn bl-btn--secondary"><History size={18} aria-hidden /> Registro de alterações</Link>
+          <Link href={`/app/configuracoes/auditoria?e=${company.id}`} className="bl-btn bl-btn--secondary"><History size={18} aria-hidden /> Registro de alterações</Link>
         )}
       </div>
       {!canEdit && <Alert tone="info">Você pode consultar estes dados, mas somente quem gerencia a empresa pode alterá-los.</Alert>}

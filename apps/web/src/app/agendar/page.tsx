@@ -1,5 +1,6 @@
 'use client';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarCheck, Clock, MapPin } from 'lucide-react';
 import { Alert, Button, Card, Logo, Skeleton, TextField } from '@/components/ui';
@@ -17,8 +18,8 @@ type Info = {
 type Slot = { time: string; professionalUid: string };
 type Step = 'service' | 'professional' | 'time' | 'details' | 'done';
 
-export default function PublicBookingPage() {
-  const { slug } = useParams<{ slug: string }>();
+function PublicBooking() {
+  const slug = useSearchParams().get('s') ?? '';
   const [info, setInfo] = useState<Info | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>('service');
@@ -190,4 +191,8 @@ export default function PublicBookingPage() {
       </div>
     </main>
   );
+}
+
+export default function PublicBookingPage() {
+  return <Suspense><PublicBooking /></Suspense>;
 }

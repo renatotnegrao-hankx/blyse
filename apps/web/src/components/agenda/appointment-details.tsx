@@ -63,7 +63,7 @@ export function AppointmentDetails({ appt, professionals, onDone }: { appt: Appo
       <dl className="bl-grid" style={{ margin: 0, gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
         <div><dt className="bl-stat-label">Quando</dt><dd style={{ margin: 0 }}><strong>{formatDateBR(appt.date, { weekday: 'long', day: '2-digit', month: 'long' })}</strong><br />{hhmm(appt.startMin)}–{hhmm(appt.endMin)} ({formatDuration(appt.durationMin)})</dd></div>
         <div><dt className="bl-stat-label">Cliente</dt><dd style={{ margin: 0 }}>
-          {can('clients.view') || can('clients.view_own') ? <Link href={`/app/${company.id}/clientes/${appt.clientId}`}>{appt.clientName}</Link> : appt.clientName}
+          {can('clients.view') || can('clients.view_own') ? <Link href={`/app/clientes/ver?e=${company.id}&id=${appt.clientId}`}>{appt.clientName}</Link> : appt.clientName}
           <br /><span className="bl-muted">{formatPhone(appt.clientPhone)}</span></dd></div>
         <div><dt className="bl-stat-label">Profissional</dt><dd style={{ margin: 0 }}>{appt.professionalName}</dd></div>
         <div><dt className="bl-stat-label">Serviços</dt><dd style={{ margin: 0 }}>{appt.services.map((s) => s.name).join(' + ')}<br /><strong>{formatBRL(appt.priceCents)}</strong></dd></div>

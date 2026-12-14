@@ -24,9 +24,9 @@ function isActive(pathname: string, href: string, base: string) {
 }
 
 export function AppShell({
-  items, base, companyName, roleLabel, userName, children,
+  items, base, companyId, companyName, roleLabel, userName, children,
 }: {
-  items: NavItem[]; base: string; companyName: string; roleLabel: string; userName: string; children: React.ReactNode;
+  items: NavItem[]; base: string; companyId: string; companyName: string; roleLabel: string; userName: string; children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -77,7 +77,7 @@ export function AppShell({
             }
             const active = isActive(pathname, item.href, base);
             return (
-              <Link key={item.key} href={item.href} className="bl-nav-item" aria-current={active ? 'page' : undefined}>
+              <Link key={item.key} href={`${item.href}?e=${companyId}`} className="bl-nav-item" aria-current={active ? 'page' : undefined}>
                 <Icon size={18} strokeWidth={1.75} aria-hidden /> <span className="bl-nav-label">{item.label}</span>
               </Link>
             );
@@ -109,7 +109,7 @@ export function AppShell({
           const Icon = ICONS[item.icon];
           const active = isActive(pathname, item.href!, base);
           return (
-            <Link key={item.key} href={item.href!} aria-current={active ? 'page' : undefined}>
+            <Link key={item.key} href={`${item.href!}?e=${companyId}`} aria-current={active ? 'page' : undefined}>
               <Icon size={20} strokeWidth={1.75} aria-hidden />
               {item.label.split(' ')[0]}
             </Link>

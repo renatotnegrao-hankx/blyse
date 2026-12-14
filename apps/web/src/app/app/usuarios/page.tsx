@@ -97,7 +97,7 @@ export default function UsersPage() {
                       <td><Badge tone={m.status === 'active' ? 'success' : 'warning'}>{STATUS_LABEL[m.status]}</Badge></td>
                       {canManage && (
                         <td style={{ textAlign: 'right' }}>
-                          <Link href={`/app/${company.id}/usuarios/${m.uid}`} className="bl-btn bl-btn--secondary bl-btn--sm">Gerenciar</Link>
+                          <Link href={`/app/usuarios/pessoa?e=${company.id}&uid=${m.uid}`} className="bl-btn bl-btn--secondary bl-btn--sm">Gerenciar</Link>
                         </td>
                       )}
                     </tr>

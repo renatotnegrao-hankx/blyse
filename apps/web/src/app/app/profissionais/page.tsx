@@ -31,7 +31,7 @@ export default function ProfessionalsPage() {
       {pros.error ? <Alert tone="danger">Não foi possível carregar os profissionais.</Alert> : null}
       <Alert tone="info">
         Para incluir alguém na agenda, marque <strong>“Atende clientes na agenda”</strong> em{' '}
-        <Link href={`/app/${company.id}/usuarios`}>Usuários e permissões</Link>.
+        <Link href={`/app/usuarios?e=${company.id}`}>Usuários e permissões</Link>.
       </Alert>
       {pros.loading ? (
         <Card><Skeleton height={60} /></Card>
@@ -40,7 +40,7 @@ export default function ProfessionalsPage() {
       ) : (
         <Card flat>
           {list.map((p) => (
-            <Link key={p.uid} href={`/app/${company.id}/profissionais/${p.uid}`} className="bl-list-item" style={{ color: 'inherit', textDecoration: 'none' }}>
+            <Link key={p.uid} href={`/app/profissionais/pessoa?e=${company.id}&uid=${p.uid}`} className="bl-list-item" style={{ color: 'inherit', textDecoration: 'none' }}>
               <span style={{ width: 6, alignSelf: 'stretch', borderRadius: 4, background: p.color || 'var(--bl-brand-magenta)' }} aria-hidden />
               <Avatar name={p.displayName} />
               <span style={{ flex: 1, minWidth: 0 }}>

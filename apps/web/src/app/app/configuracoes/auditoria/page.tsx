@@ -35,7 +35,7 @@ export default function AuditPage() {
   if (!allowed) return <Card><EmptyState icon={<History size={26} />} title="Sem permissão para ver o registro" /></Card>;
   return (
     <>
-      <Link href={`/app/${company.id}/configuracoes`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Configurações</Link>
+      <Link href={`/app/configuracoes?e=${company.id}`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Configurações</Link>
       <div className="bl-stack-sm">
         <h1 className="bl-h1">Registro de alterações</h1>
         <span className="bl-muted">Histórico permanente de mudanças importantes. Não pode ser editado nem apagado.</span>

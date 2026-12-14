@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useActionState } from 'react';
 import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { FormMessage, Logo, TextField } from '@/components/ui';
@@ -12,7 +12,8 @@ import { TERMS_VERSION } from '@/lib/legal';
 import { RedirectIfSignedIn } from '@/lib/session';
 import { isValidEmail, passwordProblem, safeNext } from '@/lib/validation';
 
-export function SignupForm({ next }: { next: string }) {
+export function SignupForm() {
+  const next = useSearchParams().get('next') ?? '';
   const router = useRouter();
   const [state, action] = useActionState(async (_: ActionState, fd: FormData): Promise<ActionState> => {
     const fullName = String(fd.get('full_name') ?? '').trim();

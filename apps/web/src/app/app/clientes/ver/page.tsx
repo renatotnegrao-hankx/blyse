@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarPlus, MessageCircle, Pencil, UserX } from 'lucide-react';
 import { collection, doc, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
@@ -13,7 +13,7 @@ import { useLiveQuery } from '@/lib/live';
 import { useCompany, useSession } from '@/lib/session';
 
 export default function ClientPage() {
-  const { id } = useParams<{ id: string }>();
+  const id = useSearchParams().get('id') ?? '';
   const { company, can } = useCompany();
   const { user } = useSession();
   const db = requireFb().db;
@@ -44,7 +44,7 @@ export default function ClientPage() {
 
   return (
     <>
-      <Link href={`/app/${company.id}/clientes`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Clientes</Link>
+      <Link href={`/app/clientes?e=${company.id}`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Clientes</Link>
       <div className="bl-page-header">
         <div className="bl-row" style={{ flexWrap: 'nowrap' }}>
           <Avatar name={client.name} />
@@ -57,7 +57,7 @@ export default function ClientPage() {
         <div className="bl-row">
           {wa && <a className="bl-btn bl-btn--secondary" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden /> WhatsApp</a>}
           {(can('agenda.manage') || can('agenda.manage_own')) && client.active && (
-            <Link className="bl-btn bl-btn--primary" href={`/app/${company.id}/agenda?novo=1&cliente=${client.id}`}><CalendarPlus size={18} aria-hidden /> Agendar</Link>
+            <Link className="bl-btn bl-btn--primary" href={`/app/agenda?e=${company.id}&novo=1&cliente=${client.id}`}><CalendarPlus size={18} aria-hidden /> Agendar</Link>
           )}
         </div>
       </div>

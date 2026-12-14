@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { LoginForm } from './login-form';
 
 export const metadata: Metadata = { title: 'Entrar' };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; erro?: string }> }) {
-  const { next, erro } = await searchParams;
-  return <LoginForm next={next ?? ''} linkError={erro === 'link'} />;
+export default function LoginPage() {
+  return <Suspense><LoginForm /></Suspense>;
 }

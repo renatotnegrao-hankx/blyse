@@ -14,7 +14,8 @@ export type IconName =
   | 'settings' | 'card';
 
 export function navFor(companyId: string): NavItem[] {
-  const base = `/app/${companyId}`;
+  void companyId; // o id da empresa vai na query (?e=) — ver AppShell
+  const base = '/app';
   return [
     { key: 'dashboard', label: 'Início', href: base, phase: 1, icon: 'home' },
     { key: 'agenda', label: 'Agenda', href: `${base}/agenda`, phase: 2, icon: 'calendar', permission: ['agenda.view_all', 'agenda.view_own'] },

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -18,7 +18,7 @@ const MODULE_LABEL: Record<string, string> = {
 };
 
 export default function MemberPage() {
-  const { uid } = useParams<{ uid: string }>();
+  const uid = useSearchParams().get('uid') ?? '';
   const { company, member: me, can } = useCompany();
   const { user } = useSession();
   const [member, setMember] = useState<Member | null | undefined>(undefined);
@@ -62,7 +62,7 @@ export default function MemberPage() {
 
   return (
     <>
-      <Link href={`/app/${company.id}/usuarios`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Usuários e permissões</Link>
+      <Link href={`/app/usuarios?e=${company.id}`} className="bl-row bl-body-sm"><ArrowLeft size={16} aria-hidden /> Usuários e permissões</Link>
       <div className="bl-page-header">
         <div className="bl-row" style={{ flexWrap: 'nowrap' }}>
           <Avatar name={name} />

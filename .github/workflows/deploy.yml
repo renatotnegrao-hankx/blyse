@@ -1,6 +1,6 @@
 name: Publicar no Firebase
 
-# Publica regras, índices, Storage e Cloud Functions depois que o CI passar no main.
+# Publica regras, índices, Storage, Cloud Functions e o painel web (Hosting) depois que o CI passar no main.
 # Autenticação sem chave: Workload Identity Federation (só este repositório, só o main).
 on:
   workflow_run:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Firebase (regras, índices, Storage, Functions)
+    name: Firebase (regras, índices, Storage, Functions, Hosting)
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -28,7 +28,12 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: firebase/functions/package-lock.json }
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            firebase/functions/package-lock.json
+            apps/web/package-lock.json
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/691535421859/locations/global/workloadIdentityPools/github/providers/blyse-repo
@@ -36,6 +41,15 @@ jobs:
       - name: Instalar dependências das Functions
         run: npm ci
         working-directory: firebase/functions
+      - name: Gerar o painel web (exportação estática)
+        working-directory: apps/web
+        env: { NEXT_TELEMETRY_DISABLED: '1' }
+        run: |
+          npm ci
+          npm run build
+          test -f out/index.html
       - name: Publicar
         working-directory: firebase
-        run: ./functions/node_modules/.bin/firebase deploy --only firestore,storage,functions --project "$PROJECT_ID" --non-interactive --force
+        run: ./functions/node_modules/.bin/firebase deploy --only firestore,storage,functions,hosting --project "$PROJECT_ID" --non-interactive --force
+      - name: Endereço do painel
+        run: echo "Painel publicado em https://$PROJECT_ID.web.app" >> "$GITHUB_STEP_SUMMARY"

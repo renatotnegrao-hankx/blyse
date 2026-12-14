@@ -53,7 +53,7 @@ export function RequireAuth({ children, verified = true }: { children: ReactNode
   const pathname = usePathname();
   useEffect(() => {
     if (!ready || !configured) return;
-    if (!user) router.replace(`/entrar?next=${encodeURIComponent(pathname)}`);
+    if (!user) router.replace(`/entrar?next=${encodeURIComponent(pathname + window.location.search)}`);
     else if (verified && !user.emailVerified) router.replace('/verifique-email');
   }, [ready, configured, user, verified, router, pathname]);
   if (!configured) return <ConfigPending />;

@@ -15,7 +15,7 @@ function Dashboard() {
   const { company, member, can } = useCompany();
   const { user } = useSession();
   const bemvindo = useSearchParams().get('bemvindo');
-  const base = `/app/${company.id}`;
+  const go = (path: string) => `/app/${path}?e=${company.id}`;
   const db = requireFb().db;
   const canTeam = can('team.view') || can('users.manage');
 
@@ -26,10 +26,10 @@ function Dashboard() {
   );
 
   const steps: Step[] = [
-    { label: 'Dados do negócio (telefone e documento)', done: Boolean(company.phone && company.document), href: can('settings.manage') ? `${base}/configuracoes` : undefined },
-    { label: 'Endereço da unidade principal', done: units.rows.some((u) => u.street && u.city), href: can('units.manage') ? `${base}/unidades` : undefined },
+    { label: 'Dados do negócio (telefone e documento)', done: Boolean(company.phone && company.document), href: can('settings.manage') ? go('configuracoes') : undefined },
+    { label: 'Endereço da unidade principal', done: units.rows.some((u) => u.street && u.city), href: can('units.manage') ? go('unidades') : undefined },
     ...(company.kind === 'establishment'
-      ? [{ label: 'Convidar a equipe', done: members.rows.length > 1, href: can('users.manage') ? `${base}/usuarios` : undefined }]
+      ? [{ label: 'Convidar a equipe', done: members.rows.length > 1, href: can('users.manage') ? go('usuarios') : undefined }]
       : []),
     { label: 'Cadastrar serviços, preços e duração', done: false, phase: 2 },
     { label: 'Horários de funcionamento e agenda', done: false, phase: 2 },

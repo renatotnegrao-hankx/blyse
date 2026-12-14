@@ -5,7 +5,7 @@ abstract final class AppConfig {
   static const functionsRegion = 'southamerica-east1';
 
   /// Endereço do painel web (links de convite e termos).
-  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://painel.blyse.app');
+  static const siteUrl = String.fromEnvironment('SITE_URL', defaultValue: 'https://blyse-1eb55.web.app');
 
   /// Versão vigente dos Termos/Política (manter igual a apps/web/src/lib/legal.ts).
   static const termsVersion = '2026-12-rascunho';

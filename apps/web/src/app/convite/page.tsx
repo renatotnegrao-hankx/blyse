@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { Alert, Button, Logo, Skeleton } from '@/components/ui';
@@ -12,7 +13,7 @@ import { RequireAuth, useSession } from '@/lib/session';
 type Preview = { companyName: string; role: string; email: string; status: 'open' | 'used' | 'expired' | 'revoked' } | null;
 
 function Invite() {
-  const { token } = useParams<{ token: string }>();
+  const token = useSearchParams().get('t') ?? '';
   const { user } = useSession();
   const router = useRouter();
   const [inv, setInv] = useState<Preview | undefined>(undefined);
@@ -31,7 +32,7 @@ function Invite() {
     setError(null);
     try {
       const { companyId } = await call<{ companyId: string }>('acceptInvitation', { token });
-      router.replace(`/app/${companyId}`);
+      router.replace(`/app?e=${companyId}`);
     } catch (e) {
       setError(friendlyError(e, 'Não foi possível aceitar o convite.'));
       setBusy(false);
@@ -76,7 +77,7 @@ function Invite() {
 export default function InvitePage() {
   return (
     <RequireAuth>
-      <Invite />
+      <Suspense><Invite /></Suspense>
     </RequireAuth>
   );
 }
