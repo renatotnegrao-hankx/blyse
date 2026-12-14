@@ -1,0 +1,41 @@
+name: Publicar no Firebase
+
+# Publica regras, índices, Storage e Cloud Functions depois que o CI passar no main.
+# Autenticação sem chave: Workload Identity Federation (só este repositório, só o main).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-firebase
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Firebase (regras, índices, Storage, Functions)
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: blyse-1eb55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: firebase/functions/package-lock.json }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/691535421859/locations/global/workloadIdentityPools/github/providers/blyse-repo
+          service_account: github-deploy@blyse-1eb55.iam.gserviceaccount.com
+      - name: Instalar dependências das Functions
+        run: npm ci
+        working-directory: firebase/functions
+      - name: Publicar
+        working-directory: firebase
+        run: ./functions/node_modules/.bin/firebase deploy --only firestore,storage,functions --project "$PROJECT_ID" --non-interactive --force

@@ -9,8 +9,10 @@
 | Authentication | ✅ E-mail/senha ativado |
 | App Web | ✅ "Blyse Painel Web" — configuração em `apps/web/.env.production` |
 | Google Analytics | desativado (não é usado; menos dados pessoais coletados) |
-| Plano Blaze | ⏳ pendente — necessário para Cloud Functions e Storage |
-| Publicar regras, índices e Functions | ⏳ depois do Blaze (`firebase deploy`) |
+| Plano Blaze | ✅ ativo, com orçamento configurado |
+| Storage | ✅ bucket `blyse-1eb55.firebasestorage.app` em southamerica-east1, modo produção |
+| Publicação automática | `.github/workflows/deploy.yml`: após o CI passar no `main`, publica regras, índices, Storage e Functions. Autenticação sem chave (Workload Identity Federation) — configurada uma vez por `firebase/setup/github-deploy-setup.sh` no Cloud Shell |
+| Site (painel) | Firebase App Hosting ligado ao GitHub, raiz `apps/web`, publica a cada envio ao `main` |
 | Apps Android/iOS | ⏳ `flutterfire configure --project=blyse-1eb55` |
 
 ## 1. Criar o projeto Firebase (referência — já feito)
