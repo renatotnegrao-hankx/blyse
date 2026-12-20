@@ -8,10 +8,10 @@ tool/e2e/node_modules/
 tool/e2e/out/
 
 # Gerados no GitHub Actions (não versionar)
-_site/
+/_site/
 google-services.json
-android/
-web/
+/android/
+/web/
 *.jks
 key.properties
 functions/node_modules/
