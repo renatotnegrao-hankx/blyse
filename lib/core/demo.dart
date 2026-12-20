@@ -434,7 +434,7 @@ Future<int> _popular(DocumentReference<Map<String, dynamic>> bref, String uid) a
   pagar('Conta de luz', 'Água / luz / internet', 'Companhia de energia (exemplo)', 438.20, hoje.add(const Duration(days: 3)), false);
   pagar('Internet fibra', 'Água / luz / internet', 'Provedor de internet (exemplo)', 129.90, hoje.add(const Duration(days: 8)), false);
   pagar('Contador — honorários', 'Outras despesas', 'Escritório contábil (exemplo)', 450, hoje.add(const Duration(days: 5)), false);
-  pagar('Sistema Blyse', 'Outras despesas', 'Blyse', 29.90, hoje.add(const Duration(days: 10)), false);
+  pagar('Sistema Blyse', 'Outras despesas', 'Blyse', 39.90, hoje.add(const Duration(days: 10)), false);
 
   await w.gravar();
   return numero;

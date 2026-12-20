@@ -384,7 +384,7 @@ class _LoginPageState extends State<LoginPage> {
         ? 'Use o mesmo e-mail que o dono do salão cadastrou para você. Seu acesso é grátis.'
         : _cadastro
             ? (cadastroBarbearia
-                ? '30 dias grátis. Depois, planos a partir de R\$ 14,90/mês.'
+                ? '30 dias grátis. Depois, planos a partir de R\$ 19,90/mês.'
                 : 'Agende seu horário na seu salão favorito. Grátis.')
             : null;
     final mostraDemo = cadastroBarbearia && !_cadastro;

@@ -19,9 +19,9 @@ class PlanoBarbearia {
 const oferecerPremiumWhatsapp = false;
 
 const planosBarbearia = [
-  PlanoBarbearia('basic', 'Basic', 1, 14.90, 149.90),
-  PlanoBarbearia('standard', 'Standard', 3, 29.90, 299.90),
-  PlanoBarbearia('premium', 'Premium', 10, 39.90, 399.90),
+  PlanoBarbearia('basic', 'Basic', 1, 19.90, 199.90),
+  PlanoBarbearia('standard', 'Standard', 3, 39.90, 399.90),
+  PlanoBarbearia('premium', 'Premium', 10, 59.90, 599.90),
   PlanoBarbearia('premium_wa', 'Premium + WhatsApp', 10, 59.90, 599.90, whatsapp: true),
 ];
 
