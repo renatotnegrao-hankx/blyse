@@ -191,13 +191,13 @@ class _LoginPageState extends State<LoginPage> {
           Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('ou', style: TextStyle(color: textoSuave, fontSize: 13))),
           Expanded(child: Divider(color: linhaCor)),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             backgroundColor: Colors.white,
             foregroundColor: const Color(0xFF1F1F1F),
             side: const BorderSide(color: Color(0xFFDADCE0)),
-            minimumSize: const Size.fromHeight(52),
+            minimumSize: const Size.fromHeight(44),
             shape: const StadiumBorder(),
           ),
           onPressed: _ocupado ? null : () => _social('google'),
@@ -239,7 +239,7 @@ class _LoginPageState extends State<LoginPage> {
             onTap: _ocupado || sel ? null : () => setState(() => _cadastro = cadastro),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              height: 44,
+              height: 40,
               alignment: Alignment.center,
               color: sel ? misturar(superficie, dourado, .16) : Colors.transparent,
               child: Text(sel ? '✓ $texto' : texto,
@@ -273,15 +273,16 @@ class _LoginPageState extends State<LoginPage> {
     Iterable<String>? autofill,
     TextInputAction acao = TextInputAction.next,
   }) {
-    final borda = UnderlineInputBorder(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-      borderSide: BorderSide(color: textoMedio, width: 1),
+    // Campos compactos e arredondados: a tela de entrada cabe no notebook sem rolar.
+    final borda = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: linhaCor, width: 1),
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ExcludeSemantics(child: Text(nome, style: TextStyle(color: textoMedio, fontSize: 14.5))),
-        const SizedBox(height: 6),
+        ExcludeSemantics(child: Text(nome, style: TextStyle(color: textoMedio, fontSize: 13.5, fontWeight: FontWeight.w600))),
+        const SizedBox(height: 4),
         TextFormField(
           controller: c,
           keyboardType: teclado,
@@ -298,7 +299,8 @@ class _LoginPageState extends State<LoginPage> {
             helperText: ajuda,
             filled: true,
             fillColor: superficie2,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             border: borda,
             enabledBorder: borda,
             focusedBorder: borda.copyWith(borderSide: BorderSide(color: dourado, width: 2)),
@@ -372,20 +374,20 @@ class _LoginPageState extends State<LoginPage> {
           child: Stack(children: [
             Center(
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, mostraDemo ? 56 : 20),
+                padding: EdgeInsets.fromLTRB(20, 12, 20, mostraDemo ? 44 : 12),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Form(
                     key: _form,
                     child: AutofillGroup(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Center(child: LogoMarca(largura: 60)),
-                        const SizedBox(height: 14),
-                        if (widget.podeTrocarPerfil) ...[const SeloPerfil(), const SizedBox(height: 14)],
+                        Center(child: LogoMarca(largura: 120)),
+                        const SizedBox(height: 10),
+                        if (widget.podeTrocarPerfil) ...[const SeloPerfil(), const SizedBox(height: 10)],
                         _abas(),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         Container(
-                          padding: const EdgeInsets.fromLTRB(18, 20, 18, 10),
+                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
                           decoration: BoxDecoration(
                             color: superficie,
                             borderRadius: BorderRadius.circular(24),
@@ -393,12 +395,12 @@ class _LoginPageState extends State<LoginPage> {
                             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 18, offset: const Offset(0, 6))],
                           ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Text(titulo, style: TextStyle(color: textoApp, fontSize: 23, fontWeight: FontWeight.w800)),
+                            Text(titulo, style: TextStyle(color: textoApp, fontSize: 20, fontWeight: FontWeight.w800)),
                             if (sub != null) ...[
                               const SizedBox(height: 4),
                               Text(sub, style: TextStyle(color: textoSuave, fontSize: 13.5)),
                             ],
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 10),
                             if (_cadastro) ...[
                               _campo('Seu nome', _nome,
                                   maiusculas: TextCapitalization.words,
@@ -422,16 +424,16 @@ class _LoginPageState extends State<LoginPage> {
                             const SizedBox(height: 4),
                             FilledButton(
                               style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(54),
+                                minimumSize: const Size.fromHeight(46),
                                 shape: const StadiumBorder(),
-                                textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                               ),
                               onPressed: _ocupado ? null : _enviar,
                               child: _ocupado
                                   ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: corSobreAcao))
                                   : Text(_cadastro ? (cadastroBarbearia ? 'Começar teste grátis' : 'Criar conta') : 'Entrar'),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 2),
                             if (!_cadastro)
                               Center(
                                 child: TextButton(
@@ -443,10 +445,10 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: 6),
                           ]),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
                         _botoesSociais(),
                         if (widget.podeTrocarPerfil) ...[
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 6),
                           const Center(child: BotaoTrocarPerfil()),
                         ],
                       ]),
