@@ -8,7 +8,7 @@ a **mesma versão no computador** (Flutter web em `/app`) e **o mesmo banco** no
 |---|---|
 | Projeto Firebase | `blyse-1eb55` (plano Blaze) |
 | App Android | `br.com.blyse.app` (um AAB só para a Google Play) |
-| Site + versão para computador | https://blyse-1eb55.web.app/ e https://blyse-1eb55.web.app/app/ (Firebase Hosting) |
+| Site + versão para computador | https://www.blyse.com.br/ e https://www.blyse.com.br/app/ (GitHub Pages; o endereço do Firebase redireciona para cá) |
 | Repositório | `renatotnegrao-hankx/blyse` (público, como o do BarberBill: as chaves do Firebase não são senhas; quem protege os dados são as regras) |
 
 ## O que mudou em relação ao BarberBill
@@ -18,7 +18,7 @@ a **mesma versão no computador** (Flutter web em `/app`) e **o mesmo banco** no
 - **Não é marketplace**: a cliente **não busca salões**. Ela abre o salão pelo **link de agendamento** ou **QR code**
   (Menu › Empresa › *Link de agendamento das suas clientes*), ou digitando o código do salão. As regras do banco
   impedem listar todos os salões (só o administrador, a própria dona e a busca de aluguel de espaço).
-  Link: `https://blyse-1eb55.web.app/app/?s=<código>` (ou `/s/<código>`).
+  Link: `https://www.blyse.com.br/app/?s=<código>` (ou `/s/<código>`).
 - **Banco igual ao BarberBill**: as coleções e campos mantêm os nomes originais para seguir a mesma estrutura —
   `barbearias/{id}` = salão, `profissionais`, `agendamentos`, `comandas`, `lancamentos`, `comissoes`, `fechamentos`,
   `pacotes`, `estoque_itens`, `vinculos/{email}`, `admins/{email}` etc. O nome das coleções não aparece para ninguém.
@@ -31,7 +31,7 @@ a **mesma versão no computador** (Flutter web em `/app`) e **o mesmo banco** no
 Workflow **Publicar Blyse** (`.github/workflows/publicar.yml`), a cada envio ao `main`:
 1. **Android**: baixa a configuração do app `br.com.blyse.app` do Firebase (identidade federada, sem chave guardada),
    gera o **AAB assinado** com a chave de upload e guarda na aba **Releases** e no artefato `Blyse-AAB`.
-2. **Web**: gera a versão para computador e publica **site + /app + regras + índices** no Firebase Hosting/Firestore.
+2. **Web**: gera a versão para computador e publica **site + /app** em **www.blyse.com.br** (GitHub Pages; DNS: CNAME `www` → `renatotnegrao-hankx.github.io`) e as **regras e índices** no Firestore. O endereço antigo do Firebase (blyse-1eb55.web.app) só redireciona para www.blyse.com.br.
 3. **Servidor** (Cloud Functions: lembretes, avisos, e-mails, assinaturas, Mercado Pago, WhatsApp): publicado
    quando os segredos existem (passo abaixo); senão o passo avisa e pula.
 
@@ -60,7 +60,6 @@ Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
 - **Mercado Pago** (pagamento antecipado): `tool/mercadopago/configurar.sh` com o app Blyse no Mercado Pago.
 - **WhatsApp + atendente com IA**: criar o app **Blyse** na Meta, colocar o ID em `functions/whatsapp.js` e
   `site/whatsapp.html` (`APP_ID`) e rodar `tool/whatsapp/configurar.sh`.
-- **Domínio próprio** (opcional): Hosting › Adicionar domínio e incluir em Authentication › Domínios autorizados.
 
 ## Perfis
 A tela de entrada tem **Cliente** e **Profissional & Salão**. No cadastro, quem entra por Profissional & Salão
@@ -68,7 +67,7 @@ escolhe **Tenho um salão** ou **Sou profissional**. O perfil escolhido fica sal
 e **todo login abre direto nele**; o botão *Trocar perfil* continua disponível para ver outra área com o mesmo e-mail.
 
 ## Primeiro uso
-- Abra o app (ou https://blyse-1eb55.web.app/app/) › **Salão** › *Criar conta* › nome do salão → 30 dias grátis.
+- Abra o app (ou https://www.blyse.com.br/app/) › **Salão** › *Criar conta* › nome do salão → 30 dias grátis.
 - Menu › **Empresa**: logo, dados, cores e o **link de agendamento** (mande para as clientes).
 - Menu › **Equipe e comissões** (profissionais, % e e-mail de acesso), **Horário de trabalho**, **Serviços e pacotes**, **Estoque**.
 - A profissional instala o Blyse, escolhe **Profissional** e cria a conta com o e-mail cadastrado pelo salão.

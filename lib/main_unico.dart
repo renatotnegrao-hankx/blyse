@@ -29,7 +29,7 @@ Future<void> main() async {
   await iniciarApp(
     firebase: kIsWeb ? DefaultFirebaseOptions.web : DefaultFirebaseOptions.pro,
     titulo: 'Blyse',
-    // Área restrita do site (link no rodapé): blyse-1eb55.web.app/app/?admin=1 abre o painel do administrador
+    // Área restrita do site (link no rodapé): www.blyse.com.br/app/?admin=1 abre o painel do administrador
     home: kIsWeb && Uri.base.queryParameters['admin'] == '1' ? const PainelAdminGate() : const AppUnico(),
   );
 }

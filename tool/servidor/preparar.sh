@@ -39,7 +39,7 @@ CFG=$(curl -s -H "Authorization: Bearer $T" -H "X-Goog-User-Project: $P" "$URL")
 NOVO=$(printf '%s' "$CFG" | python3 -c '
 import json,sys
 c=json.load(sys.stdin); d=c.get("authorizedDomains",[])
-for x in ["blyse-1eb55.web.app","blyse-1eb55.firebaseapp.com","localhost"]:
+for x in ["www.blyse.com.br","blyse.com.br","blyse-1eb55.web.app","blyse-1eb55.firebaseapp.com","localhost"]:
     if x not in d: d.append(x)
 print(json.dumps({"authorizedDomains":d,"signIn":{"anonymous":{"enabled":True}}}))')
 curl -s -X PATCH -H "Authorization: Bearer $T" -H "X-Goog-User-Project: $P" -H "Content-Type: application/json" \

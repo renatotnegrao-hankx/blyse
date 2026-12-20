@@ -196,7 +196,7 @@ jobs:
       - name: Publicar site, regras e índices
         run: npx --yes firebase-tools@15 deploy --only hosting,firestore:rules,firestore:indexes --project "$PROJETO" --non-interactive --force
 
-      - run: echo "Site https://$PROJETO.web.app · versão para computador https://$PROJETO.web.app/app/" >> "$GITHUB_STEP_SUMMARY"
+      - run: echo "Site https://www.blyse.com.br · sistema https://www.blyse.com.br/app/" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Liberar o domínio próprio para o login
         run: |

@@ -15,7 +15,7 @@ for S in SMTP_HOST SMTP_USER SMTP_PASS WA_APP_SECRET WA_VERIFY_TOKEN WA_TOKEN_KE
     { echo; echo "ERRO ao criar o segredo $S. Rode 'gcloud auth login' (e clique em Autorizar), depois cole o comando de novo."; exit 1; }
 done
 # Administradores do painel (área restrita do site): garante o documento admins/{e-mail}
-for ADM in admin@blyse-1eb55.web.app; do
+for ADM in admin@blyse.com.br; do
   curl -s -o /dev/null -X PATCH -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "Content-Type: application/json" \
     "https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/admins/$ADM?updateMask.fieldPaths=ativo" \
     -d '{"fields":{"ativo":{"booleanValue":true}}}' && echo "Administrador liberado: $ADM"

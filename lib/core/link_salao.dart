@@ -7,7 +7,7 @@ import 'config.dart';
 import 'widgets.dart';
 
 /// Endereço da versão web do Blyse. O link de agendamento de cada salão é este + ?s=ID.
-const siteBlyseApp = 'https://blyse-1eb55.web.app/app/';
+const siteBlyseApp = 'https://www.blyse.com.br/app/';
 
 /// Blyse não é marketplace: a cliente chega a um salão só pelo link (ou QR code) dele.
 String linkDoSalao(String id) => '$siteBlyseApp?s=$id';

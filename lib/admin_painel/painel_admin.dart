@@ -60,7 +60,7 @@ const categoriasReceber = ['Assinatura (Google Play)', 'Assinatura (Pix / por fo
 const categoriasPagar = ['Google Play / taxas', 'Servidor e e-mail', 'Impostos', 'Marketing', 'Contador', 'Outras despesas'];
 
 /// Painel do administrador (computador e tablet; no celular abre a versão compacta): abre pelo link "Área restrita" no rodapé do site
-/// (blyse-1eb55.web.app/app/?admin=1). Só entra quem está em admins/{e-mail}.
+/// (www.blyse.com.br/app/?admin=1). Só entra quem está em admins/{e-mail}.
 class PainelAdminGate extends StatefulWidget {
   const PainelAdminGate({super.key});
   @override

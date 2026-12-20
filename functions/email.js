@@ -23,7 +23,7 @@ const SMTP_USER = defineSecret('SMTP_USER'); // e-mail que envia
 const SMTP_PASS = defineSecret('SMTP_PASS'); // senha de app
 const SEGREDOS_EMAIL = [SMTP_HOST, SMTP_USER, SMTP_PASS];
 const TZ = 'America/Sao_Paulo';
-const SITE = 'https://blyse-1eb55.web.app';
+const SITE = 'https://www.blyse.com.br';
 
 const configurado = () => {
   try {
@@ -106,7 +106,7 @@ ${mapa ? `<a href="${esc(mapa)}" style="display:inline-block;background:#FCE7F1;
 </p>`}
 <p style="margin:16px 0 0;color:#777;font-size:13px">${esc(rodape)}</p>
 </td></tr>
-<tr><td style="padding:14px 24px;background:#faf9f6;color:#999;font-size:12px">Você recebe este e-mail porque agendou pelo app Blyse. Para mudar ou desligar os e-mails, abra o app › Perfil › Lembretes e e-mails. <a href="${SITE}" style="color:#999">blyse-1eb55.web.app</a></td></tr>
+<tr><td style="padding:14px 24px;background:#faf9f6;color:#999;font-size:12px">Você recebe este e-mail porque agendou pelo app Blyse. Para mudar ou desligar os e-mails, abra o app › Perfil › Lembretes e e-mails. <a href="${SITE}" style="color:#999">www.blyse.com.br</a></td></tr>
 </table></td></tr></table></body></html>`;
 }
 

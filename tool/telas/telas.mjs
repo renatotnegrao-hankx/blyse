@@ -1,6 +1,6 @@
-// Tira screenshots reais do app web (blyse-1eb55.web.app/app) no modo demonstração.
+// Tira screenshots reais do app web (www.blyse.com.br/app) no modo demonstração.
 import puppeteer from 'puppeteer';
-const URL = 'https://blyse-1eb55.web.app/app/';
+const URL = 'https://www.blyse.com.br/app/';
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const b = await puppeteer.launch({ args: ['--no-sandbox'] });
 const p = await b.newPage();

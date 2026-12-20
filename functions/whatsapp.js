@@ -37,7 +37,7 @@ const REGIAO = 'southamerica-east1';
 // e em site/whatsapp.html. Enquanto estiver vazio, a conexão do WhatsApp responde "ainda não configurado".
 const APP_ID = '';
 const GRAPH = 'https://graph.facebook.com/v23.0';
-const SITE = 'https://blyse-1eb55.web.app';
+const SITE = 'https://www.blyse.com.br';
 const MODELO_IA = 'claude-haiku-5-5';
 const PAUSA_HUMANO_MS = 12 * 3600 * 1000;
 const FUSO_MIN = -180; // Brasília (sem horário de verão desde 2019)
@@ -208,7 +208,7 @@ exports.waIniciarConexao = onCall({ region: REGIAO, secrets: SEGREDOS }, async (
   return { url: `${SITE}/whatsapp.html?s=${estado}` };
 });
 
-exports.waConcluirConexao = onRequest({ region: REGIAO, secrets: SEGREDOS, cors: [SITE, 'https://blyse-1eb55.web.app'] }, async (req, res) => {
+exports.waConcluirConexao = onRequest({ region: REGIAO, secrets: SEGREDOS, cors: [SITE, 'https://blyse.com.br', 'https://blyse-1eb55.web.app'] }, async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   try {
     const { estado, code, phoneNumberId, wabaId } = req.body || {};

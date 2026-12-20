@@ -2,7 +2,7 @@
 # Prepara o login com Google no Firebase do Blyse (rodar no Cloud Shell):
 #   curl -sL https://raw.githubusercontent.com/renatotnegrao-hankx/blyse/<commit>/tool/auth/configurar_login.sh | bash
 # 1) cadastra as impressões digitais (SHA) do app Android (chave do Google Play + chave de upload)
-# 2) garante que blyse-1eb55.web.app pode abrir a janela de login
+# 2) garante que www.blyse.com.br pode abrir a janela de login
 # 3) mostra se o login com Google já está ligado
 set -e
 P=blyse-1eb55
@@ -25,7 +25,7 @@ CFG=$(curl -s -H "Authorization: Bearer $T" -H "X-Goog-User-Project: $P" "$URL")
 NOVO=$(printf '%s' "$CFG" | python3 -c '
 import json,sys
 c=json.load(sys.stdin); d=c.get("authorizedDomains",[])
-for x in ["blyse-1eb55.web.app","blyse-1eb55.firebaseapp.com"]:
+for x in ["www.blyse.com.br","blyse.com.br","blyse-1eb55.firebaseapp.com"]:
     if x not in d: d.append(x)
 print(json.dumps({"authorizedDomains":d}))')
 curl -s -X PATCH -H "Authorization: Bearer $T" -H "X-Goog-User-Project: $P" -H "Content-Type: application/json" \

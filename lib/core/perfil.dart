@@ -395,7 +395,7 @@ Future<void> sairDaConta() async {
   irParaSitePublico();
 }
 
-/// No site (navegador), depois de sair leva à página pública https://blyse-1eb55.web.app/.
+/// No site (navegador), depois de sair leva à página pública https://www.blyse.com.br/.
 /// A página é trocada sem ficar no histórico, então o "voltar" não retorna para a área logada
 /// (e a sessão já foi encerrada: qualquer tela protegida pede login de novo). No app do celular não faz nada.
 /// Nos testes automáticos (?emulador=1) recarrega o próprio app com ?saiu=1, para não sair para a internet.
@@ -404,7 +404,7 @@ void irParaSitePublico() {
   final b = Uri.base;
   final destino = b.queryParameters['emulador'] == '1'
       ? b.removeFragment().replace(queryParameters: {...b.queryParameters, 'saiu': '1'}).toString()
-      : 'https://blyse-1eb55.web.app/';
+      : 'https://www.blyse.com.br/';
   substituirPagina(destino);
 }
 
