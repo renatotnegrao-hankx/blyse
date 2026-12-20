@@ -176,7 +176,7 @@ jobs:
           cp -r site/* _site/
           # telas reais (salão de demonstração) capturadas pelo workflow "Capturar telas do app"
           mkdir -p _site/img
-          D=$(ls telas-reais/claro/*desktop-agenda.png 2>/dev/null | head -1); [ -n "$D" ] && cp "$D" _site/img/desktop.png
+          D=$(ls telas-reais/claro/*desktop-inicio.png 2>/dev/null | head -1); [ -n "$D" ] && cp "$D" _site/img/desktop.png
           C=$(ls telas-reais/claro/*-inicio.png 2>/dev/null | grep -v desktop | head -1); [ -n "$C" ] && cp "$C" _site/img/celular.png
           true
           cp -r build/web/* _site/app/
