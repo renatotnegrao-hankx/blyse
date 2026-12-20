@@ -437,6 +437,7 @@ class _LoginPageState extends State<LoginPage> {
                             if (!_cadastro)
                               Center(
                                 child: TextButton(
+                                  style: TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                                   onPressed: _esqueci,
                                   child: Text('Esqueci minha senha', style: TextStyle(color: douradoTexto, fontWeight: FontWeight.w700)),
                                 ),
