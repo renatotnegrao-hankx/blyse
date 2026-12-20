@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'admin_painel/painel_admin.dart';
@@ -6,6 +8,8 @@ import 'app_base.dart';
 import 'cliente/cliente_app.dart';
 import 'core/link_salao.dart';
 import 'core/perfil.dart';
+import 'core/util.dart' show auth, usersRef;
+import 'core/widgets.dart' show Carregando;
 import 'firebase_options.dart';
 import 'pro/pro_app.dart';
 
@@ -46,10 +50,42 @@ class _AppUnicoState extends State<AppUnico> {
     return ValueListenableBuilder<Perfil?>(
       valueListenable: perfilAtual,
       builder: (context, perfil, _) => switch (perfil) {
-        null => const EscolhaPerfilPage(),
+        null => const _EntradaAutomatica(),
         Perfil.cliente => const ClienteGate(key: ValueKey('cliente'), appUnico: true),
         Perfil.barbeiro => const ProGate(key: ValueKey('barbeiro'), barbeiro: true, appUnico: true),
         Perfil.barbearia => const ProGate(key: ValueKey('barbearia'), appUnico: true),
+      },
+    );
+  }
+}
+
+
+/// Sem perfil aberto: se já há uma conta logada (e a pessoa não pediu "Trocar perfil"), abre direto
+/// o perfil escolhido no cadastro; senão, mostra a escolha Cliente / Profissional & Salão.
+class _EntradaAutomatica extends StatelessWidget {
+  const _EntradaAutomatica();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: auth.authStateChanges(),
+      builder: (context, s) {
+        if (s.connectionState == ConnectionState.waiting) return const Carregando();
+        final u = s.data;
+        if (u == null || u.isAnonymous || escolhaManualPerfil) return const EscolhaPerfilPage();
+        return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          future: usersRef.doc(u.uid).get(),
+          builder: (context, d) {
+            if (d.hasError) return const EscolhaPerfilPage();
+            if (!d.hasData) return const Carregando();
+            final perfil = perfilDaConta(d.data!.data() ?? const {});
+            if (perfil == null) return const EscolhaPerfilPage();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (perfilAtual.value == null && !escolhaManualPerfil) escolherPerfil(perfil);
+            });
+            return const Carregando();
+          },
+        );
       },
     );
   }

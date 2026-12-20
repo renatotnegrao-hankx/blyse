@@ -63,6 +63,19 @@ class _LoginPageState extends State<LoginPage> {
   final _senha = TextEditingController();
   bool _cadastro = false;
   bool _ocupado = false;
+  // cadastro pelo cartão "Profissional & Salão": tem salão/espaço próprio ou é profissional?
+  bool _souProfissional = false;
+
+  /// Entrou numa conta que já existe: abre o perfil escolhido no cadastro (users/{uid}.perfil).
+  Future<void> _abrirPerfilDaConta() async {
+    final u = auth.currentUser;
+    if (u == null) return;
+    try {
+      final d = await usersRef.doc(u.uid).get();
+      final p = perfilDaConta(d.data() ?? const {});
+      if (p != null && p != perfilAtual.value) await escolherPerfil(p);
+    } catch (_) {}
+  }
   bool _verSenha = false;
 
   String _erroAuth(FirebaseAuthException e) => switch (e.code) {
@@ -82,6 +95,7 @@ class _LoginPageState extends State<LoginPage> {
     try {
       if (!_cadastro) {
         await auth.signInWithEmailAndPassword(email: _email.text.trim(), password: _senha.text);
+        if (widget.podeTrocarPerfil) await _abrirPerfilDaConta();
         return;
       }
       final UserCredential cred;
@@ -95,7 +109,7 @@ class _LoginPageState extends State<LoginPage> {
         } on FirebaseAuthException {
           throw FirebaseAuthException(code: 'ja-tem-cadastro');
         }
-        if (widget.pro && !widget.barbeiro) {
+        if (widget.pro && !widget.barbeiro && !_souProfissional) {
           final uid = auth.currentUser!.uid;
           final temBarbearia = (await db.collection('barbearias').where('donoUid', isEqualTo: uid).limit(1).get()).docs.isNotEmpty;
           if (!temBarbearia) await criarBarbearia(nomeBarbearia: _barbearia.text, telefone: _tel.text);
@@ -114,7 +128,13 @@ class _LoginPageState extends State<LoginPage> {
         'role': 'cliente',
         'criadoEm': FieldValue.serverTimestamp(),
       });
-      if (widget.pro && !widget.barbeiro) {
+      final escolhido = !widget.pro ? Perfil.cliente : (widget.barbeiro || _souProfissional ? Perfil.barbeiro : Perfil.barbearia);
+      await salvarPerfilDaConta(escolhido);
+      if (widget.podeTrocarPerfil && escolhido != perfilAtual.value) {
+        await escolherPerfil(escolhido);
+        return;
+      }
+      if (widget.pro && !widget.barbeiro && !_souProfissional) {
         // Profissional convidada por um salão: não cria salão novo (o app mostra o convite).
         var convidado = false;
         // App único: o convite de profissional fica no perfil "Profissional"; aqui sempre cria o salão.
@@ -161,6 +181,9 @@ class _LoginPageState extends State<LoginPage> {
           'role': 'cliente',
           'criadoEm': FieldValue.serverTimestamp(),
         });
+        if (perfilAtual.value != null) await salvarPerfilDaConta(perfilAtual.value!);
+      } else if (widget.podeTrocarPerfil) {
+        await _abrirPerfilDaConta();
       }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
@@ -402,11 +425,32 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                             const SizedBox(height: 10),
                             if (_cadastro) ...[
+                              if (cadastroBarbearia && widget.podeTrocarPerfil) ...[
+                                Text('Como você vai usar o Blyse?', style: TextStyle(color: textoMedio, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                                const SizedBox(height: 6),
+                                SegmentedButton<bool>(
+                                  showSelectedIcon: false,
+                                  style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact),
+                                  segments: const [
+                                    ButtonSegment(value: false, icon: Icon(Icons.storefront, size: 18), label: Text('Tenho um salão')),
+                                    ButtonSegment(value: true, icon: Icon(Icons.content_cut, size: 18), label: Text('Sou profissional')),
+                                  ],
+                                  selected: {_souProfissional},
+                                  onSelectionChanged: (v) => setState(() => _souProfissional = v.first),
+                                ),
+                                if (_souProfissional)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text('Trabalha num salão que usa o Blyse? Use o mesmo e-mail que o salão cadastrou para você.',
+                                        style: TextStyle(color: textoSuave, fontSize: 12.5)),
+                                  ),
+                                const SizedBox(height: 10),
+                              ],
                               _campo('Seu nome', _nome,
                                   maiusculas: TextCapitalization.words,
                                   autofill: const [AutofillHints.name],
                                   validar: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome' : null),
-                              if (cadastroBarbearia)
+                              if (cadastroBarbearia && !_souProfissional)
                                 _campo('Nome do salão', _barbearia,
                                     maiusculas: TextCapitalization.words,
                                     ajuda: widget.podeTrocarPerfil ? null : 'É profissional convidada? Pode deixar em branco.'),

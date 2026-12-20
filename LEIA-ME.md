@@ -62,6 +62,11 @@ Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
   `site/whatsapp.html` (`APP_ID`) e rodar `tool/whatsapp/configurar.sh`.
 - **Domínio próprio** (opcional): Hosting › Adicionar domínio e incluir em Authentication › Domínios autorizados.
 
+## Perfis
+A tela de entrada tem **Cliente** e **Profissional & Salão**. No cadastro, quem entra por Profissional & Salão
+escolhe **Tenho um salão** ou **Sou profissional**. O perfil escolhido fica salvo na conta (`users/{uid}.perfil`)
+e **todo login abre direto nele**; o botão *Trocar perfil* continua disponível para ver outra área com o mesmo e-mail.
+
 ## Primeiro uso
 - Abra o app (ou https://blyse-1eb55.web.app/app/) › **Salão** › *Criar conta* › nome do salão → 30 dias grátis.
 - Menu › **Empresa**: logo, dados, cores e o **link de agendamento** (mande para as clientes).

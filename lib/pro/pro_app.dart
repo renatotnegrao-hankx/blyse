@@ -23,7 +23,7 @@ import '../core/pendentes.dart';
 import '../core/agenda_service.dart';
 import '../core/config.dart';
 import '../core/link_salao.dart';
-import '../core/perfil.dart' show BotaoTrocarPerfilDestaque, perfilAtual, escolherPerfil, sairDaConta;
+import '../core/perfil.dart' show BotaoTrocarPerfilDestaque, Perfil, perfilAtual, escolherPerfil, sairDaConta, salvarPerfilDaConta;
 import '../core/planos.dart';
 import '../core/vinculos.dart';
 import '../core/demo.dart';
@@ -204,10 +204,18 @@ class _CriarBarbeariaPageState extends State<CriarBarbeariaPage> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        Text('Você entrou com ${auth.currentUser?.email ?? 'seu e-mail'} no perfil Salão. '
-            'Este e-mail ainda não tem salão: cadastre a sua abaixo. '
-            'Se você é cliente ou profissional, toque em "Trocar perfil" no topo.',
+        Text('Você entrou com ${auth.currentUser?.email ?? 'seu e-mail'} em Profissional & Salão. '
+            'Este e-mail ainda não tem salão: cadastre o seu abaixo.',
             style: TextStyle(color: textoSuave)),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () async {
+            await salvarPerfilDaConta(Perfil.barbeiro);
+            await escolherPerfil(Perfil.barbeiro);
+          },
+          icon: const Icon(Icons.content_cut),
+          label: const Text('Sou profissional (não tenho salão)'),
+        ),
         espaco,
         const Text('Comece seu teste grátis de 30 dias.', style: TextStyle(fontSize: 16)),
         espaco,
@@ -222,6 +230,7 @@ class _CriarBarbeariaPageState extends State<CriarBarbeariaPage> {
                   setState(() => _ocupado = true);
                   try {
                     await criarBarbearia(nomeBarbearia: _nome.text, telefone: _tel.text);
+                    await salvarPerfilDaConta(Perfil.barbearia);
                   } catch (e) {
                     if (context.mounted) aviso(context, 'Erro: $e');
                   } finally {

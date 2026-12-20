@@ -1,10 +1,11 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' show SetOptions;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
 import 'navegar_stub.dart' if (dart.library.js_interop) 'navegar_web.dart';
-import 'util.dart' show auth, configRef;
+import 'util.dart' show auth, configRef, usersRef;
 import 'widgets.dart';
 
 /// Perfil escolhido no menu de entrada do app único: salão, profissional ou cliente.
@@ -324,7 +325,32 @@ Future<void> carregarPerfil() async {
 /// (senão a tela antiga continua na frente e a troca parece não acontecer).
 final navegadorRaiz = GlobalKey<NavigatorState>();
 
+/// true quando a pessoa tocou em "Trocar perfil": aí a escolha aparece mesmo com o perfil salvo na conta.
+/// Volta a false ao sair da conta (o próximo login abre direto o perfil salvo).
+bool escolhaManualPerfil = false;
+
+/// Perfil salvo na conta (users/{uid}.perfil), escolhido no cadastro. Contas antigas: deduz pelo papel.
+/// null = conta sem perfil salvo (a pessoa escolhe na tela de perfis).
+Perfil? perfilDaConta(Map<String, dynamic> dados) {
+  for (final e in Perfil.values) {
+    if (dados['perfil'] == e.name) return e;
+  }
+  if (dados['role'] == 'dono') return Perfil.barbearia;
+  if (dados['role'] == 'barbeiro') return Perfil.barbeiro;
+  return null;
+}
+
+/// Grava o perfil escolhido no cadastro: a partir daí, todo login abre direto nele.
+Future<void> salvarPerfilDaConta(Perfil p) async {
+  final u = auth.currentUser;
+  if (u == null) return;
+  try {
+    await usersRef.doc(u.uid).set({'perfil': p.name}, SetOptions(merge: true));
+  } catch (_) {}
+}
+
 Future<void> escolherPerfil(Perfil? perfil) async {
+  if (perfil == null) escolhaManualPerfil = true;
   try {
     navegadorRaiz.currentState?.popUntil((r) => r.isFirst);
   } catch (_) {}
@@ -352,7 +378,8 @@ class InfoPerfil {
 const infoPerfis = {
   Perfil.cliente: InfoPerfil(Icons.person_outline, Color(0xFF4B5563), 'Cliente', 'Quero marcar cabelo, unhas, podologia ou estética.',
       ['Abrir o meu salão pelo link ou QR code', 'Agendar, remarcar e cancelar horários', 'Grátis']),
-  Perfil.barbearia: InfoPerfil(Icons.storefront, Color(0xFFD00072), 'Salão', 'Dona do salão ou do espaço: agenda da equipe, caixa e gestão.',
+  Perfil.barbearia: InfoPerfil(Icons.storefront, Color(0xFFD00072), 'Profissional & Salão',
+      'Dona de salão, cabeleireira, manicure, podóloga ou esteticista: agenda, clientes, caixa e gestão.',
       ['Agenda da equipe, caixa e financeiro', 'Profissionais, serviços, produtos e clientes', '30 dias grátis']),
   Perfil.barbeiro: InfoPerfil(Icons.content_cut, Color(0xFF76003F), 'Profissional', 'Cabeleireira, manicure, podóloga ou esteticista: atendo em um ou mais salões, ou por conta própria.',
       ['Minha agenda e meus atendimentos', 'Comissões e aluguel de cadeiras', 'Convite feito pelo salão']),
@@ -364,6 +391,7 @@ Future<void> sairDaConta() async {
   try {
     await auth.signOut();
   } catch (_) {}
+  escolhaManualPerfil = false;
   irParaSitePublico();
 }
 
@@ -449,7 +477,6 @@ class EscolhaPerfilPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     _opcao(context, Perfil.cliente),
                     _opcao(context, Perfil.barbearia),
-                    _opcao(context, Perfil.barbeiro),
                     const SizedBox(height: 6),
                     Text('Na dúvida? Quem só quer marcar um horário é "Cliente".',
                         textAlign: TextAlign.center, style: TextStyle(color: textoSuave, fontSize: 12.5)),

@@ -893,7 +893,7 @@ try {
   await rolarFim(p);
   await toque(p, 'Trocar perfil', { semRolar: true, espera: 3000 });
   confere('Troca de perfil: abre a escolha "Escolha o seu perfil para acessar?"', await tem(p, /Escolha o seu perfil para acessar/, 8));
-  confere('Escolha de perfil: "Cliente", "Salão" e "Profissional" separados', await tem(p, /^Cliente/, 2) && await tem(p, /^Salão/, 2) && await tem(p, /^Profissional/, 2));
+  confere('Escolha de perfil: "Cliente" e "Profissional & Salão"', await tem(p, /^Cliente/, 2) && await tem(p, /^Profissional & Salão/, 2));
   await foto(p, 'troca-escolha');
   await toque(p, 'Cliente Quero', { espera: 6000 }); // sem pergunta de confirmação
   confere('Troca de perfil: salão → cliente entra na área do cliente', await tem(p, /Toque no preço|Olá/, 10) && !(await tem(p, /Escolha o seu perfil para acessar/, 1)) && !(await tem(p, /^Caixa$/, 1)));
@@ -903,7 +903,7 @@ try {
   await rolarFim(p);
   await toque(p, 'Trocar perfil', { semRolar: true, espera: 3000 });
   confere('Troca de perfil: do cliente abre a escolha de novo', await tem(p, /Escolha o seu perfil para acessar/, 8));
-  await toque(p, 'Salão Dona', { espera: 7000 });
+  await toque(p, 'Profissional & Salão', { espera: 7000 });
   confere('Troca de perfil: cliente → salão volta para o Início', await tem(p, /Movimento de hoje|Agenda de /, 10) && !(await tem(p, /Escolha o seu perfil para acessar|Toque no preço/, 1)));
   await foto(p, 'troca-virou-barbearia');
   await toque(p, 'Menu', { exato: true, ultimo: true, semRolar: true, espera: 2500 });
