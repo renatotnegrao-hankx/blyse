@@ -1,0 +1,78 @@
+# Blyse — um app, um banco de dados
+
+O Blyse segue a mesma metodologia do BarberBill: **um único app Flutter** (`lib/main_unico.dart`) com três perfis —
+**Salão** (dona do salão ou do espaço), **Profissional** (cabeleireira, manicure, podóloga, esteticista) e **Cliente** —,
+a **mesma versão no computador** (Flutter web em `/app`) e **o mesmo banco** no Firebase (Firestore, São Paulo).
+
+| | |
+|---|---|
+| Projeto Firebase | `blyse-1eb55` (plano Blaze) |
+| App Android | `br.com.blyse.app` (um AAB só para a Google Play) |
+| Site + versão para computador | https://blyse-1eb55.web.app/ e https://blyse-1eb55.web.app/app/ (Firebase Hosting) |
+| Repositório | `renatotnegrao-hankx/blyse` (público, como o do BarberBill: as chaves do Firebase não são senhas; quem protege os dados são as regras) |
+
+## O que mudou em relação ao BarberBill
+- **Marca e visual**: logotipo Blyse, magenta `#D00072`, rosa `#F34B9B`, vinho `#76003F`, fundo `#F7F7F9`, cinza `#777777`,
+  verde para recebimentos/confirmações e vermelho para alertas; fonte Plus Jakarta Sans. Textos de salão de beleza
+  (salão, profissional — no feminino —, serviços de cabelo, unhas, podologia e estética) e demonstração de um salão de beleza.
+- **Não é marketplace**: a cliente **não busca salões**. Ela abre o salão pelo **link de agendamento** ou **QR code**
+  (Menu › Empresa › *Link de agendamento das suas clientes*), ou digitando o código do salão. As regras do banco
+  impedem listar todos os salões (só o administrador, a própria dona e a busca de aluguel de espaço).
+  Link: `https://blyse-1eb55.web.app/app/?s=<código>` (ou `/s/<código>`).
+- **Banco igual ao BarberBill**: as coleções e campos mantêm os nomes originais para seguir a mesma estrutura —
+  `barbearias/{id}` = salão, `profissionais`, `agendamentos`, `comandas`, `lancamentos`, `comissoes`, `fechamentos`,
+  `pacotes`, `estoque_itens`, `vinculos/{email}`, `admins/{email}` etc. O nome das coleções não aparece para ninguém.
+- **Planos** (mesmos valores do BarberBill; ajustáveis em `lib/core/planos.dart` e `functions/index.js`):
+  Basic R$ 14,90/mês (1 profissional), Standard R$ 29,90 (3), Premium R$ 39,90 (10). IDs na Play Console:
+  `blyse_basic_mensal`, `blyse_basic_anual`, `blyse_standard_mensal`, `blyse_standard_anual`, `blyse_premium_mensal`,
+  `blyse_premium_anual` (e `blyse_profissional_mensal/anual`).
+
+## Publicação (automática pelo GitHub)
+Workflow **Publicar Blyse** (`.github/workflows/publicar.yml`), a cada envio ao `main`:
+1. **Android**: baixa a configuração do app `br.com.blyse.app` do Firebase (identidade federada, sem chave guardada),
+   gera o **AAB assinado** com a chave de upload e guarda na aba **Releases** e no artefato `Blyse-AAB`.
+2. **Web**: gera a versão para computador e publica **site + /app + regras + índices** no Firebase Hosting/Firestore.
+3. **Servidor** (Cloud Functions: lembretes, avisos, e-mails, assinaturas, Mercado Pago, WhatsApp): publicado
+   quando os segredos existem (passo abaixo); senão o passo avisa e pula.
+
+Também roda **Verificar código** (análise, testes do Pix, testes das regras no emulador, versão web e testes de ponta a ponta).
+
+### Segredos do GitHub (Settings › Secrets and variables › Actions)
+- `ANDROID_KEYSTORE_BASE64` — conteúdo do arquivo `ANDROID_KEYSTORE_BASE64.txt` (chave de upload, alias `blyse-upload`)
+- `ANDROID_KEYSTORE_PASSWORD` — senha da chave
+Sem eles, o AAB sai com chave de teste (a Google Play recusa).
+
+### Servidor — uma vez, no Cloud Shell (console.cloud.google.com, projeto blyse-1eb55)
+```
+curl -sL https://raw.githubusercontent.com/renatotnegrao-hankx/blyse/main/tool/servidor/preparar.sh | bash
+```
+Liga as APIs, cria os segredos (serviços externos ficam **"-" = não configurado**), dá permissão ao GitHub,
+liga o login anônimo (botão *Ver demonstração*) e cadastra o administrador em `admins/{e-mail}` (painel do administrador).
+Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
+
+## Pendente (depende de contas/credenciais externas — nada disso está "pronto")
+- **Login com Google**: ligar o provedor Google no console do Firebase (Authentication › Sign-in method) e rodar
+  `tool/auth/configurar_login.sh` (cadastra as impressões digitais da chave de upload; depois de publicar,
+  acrescente as da chave de assinatura da Google Play).
+- **Google Play**: criar o app `br.com.blyse.app` na Play Console, enviar o AAB, criar as assinaturas com os IDs acima
+  e configurar as notificações em tempo real (tópico Pub/Sub `play-billing`).
+- **E-mails para clientes**: `tool/email/configurar.sh` (SMTP).
+- **Mercado Pago** (pagamento antecipado): `tool/mercadopago/configurar.sh` com o app Blyse no Mercado Pago.
+- **WhatsApp + atendente com IA**: criar o app **Blyse** na Meta, colocar o ID em `functions/whatsapp.js` e
+  `site/whatsapp.html` (`APP_ID`) e rodar `tool/whatsapp/configurar.sh`.
+- **Domínio próprio** (opcional): Hosting › Adicionar domínio e incluir em Authentication › Domínios autorizados.
+
+## Primeiro uso
+- Abra o app (ou https://blyse-1eb55.web.app/app/) › **Salão** › *Criar conta* › nome do salão → 30 dias grátis.
+- Menu › **Empresa**: logo, dados, cores e o **link de agendamento** (mande para as clientes).
+- Menu › **Equipe e comissões** (profissionais, % e e-mail de acesso), **Horário de trabalho**, **Serviços e pacotes**, **Estoque**.
+- A profissional instala o Blyse, escolhe **Profissional** e cria a conta com o e-mail cadastrado pelo salão.
+- A cliente abre o link do salão, cria a conta e agenda.
+
+## Modo demonstração
+Na entrada do perfil Salão: **Ver demonstração (dados de exemplo)** cria um salão fictício *Espaço Lumière (demonstração)*,
+com profissionais, serviços, pacotes, estoque, clientes, agenda e 30 dias de histórico — tudo marcado como exemplo,
+separado dos salões reais e com validade curta.
+
+## Versão anterior
+O Blyse feito antes em Next.js + Flutter (fases 1 a 3) está guardado na tag `blyse-v1-nextjs`.

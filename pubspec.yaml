@@ -1,0 +1,66 @@
+name: blyse
+description: Blyse - gestão profissional para salões de beleza, manicures, podólogas e estética.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  firebase_core: ^4.0.0
+  firebase_auth: ^6.0.0
+  cloud_firestore: ^6.0.0
+  firebase_messaging: ^16.0.0
+  intl: any
+  table_calendar: ^3.2.0
+  image_picker: ^1.1.2
+  file_picker: ^10.1.0
+  xml: ^6.5.0
+  archive: ^4.0.0
+  share_plus: ^11.0.0
+  in_app_purchase: ^3.2.1
+  url_launcher: ^6.3.1
+  cloud_functions: ^6.0.0
+  geolocator: ^14.0.2
+  shared_preferences: ^2.3.2
+  qr_flutter: ^4.1.0
+
+# Google Play exige a Biblioteca Play Faturamento 8+ (in_app_purchase_android 0.5.x)
+dependency_overrides:
+  in_app_purchase_android: 0.5.0
+
+dev_dependencies:
+  flutter_launcher_icons: ^0.14.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/logo_foreground.png
+    - assets/logo_horizontal.png
+    - assets/logo_horizontal_claro.png
+    - assets/logo_vertical.png
+    - assets/logo_vertical_claro.png
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans_400Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans_800ExtraBold.ttf
+          weight: 800
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/logo.png"
+  adaptive_icon_background: "assets/icone_fundo.png"
+  adaptive_icon_foreground: "assets/logo_foreground.png"

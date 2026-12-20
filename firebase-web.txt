@@ -1,0 +1,8 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyCN-yPKR55zQwCORVjPEbRdFLgcyjiAIxY",
+  authDomain: "blyse-1eb55.firebaseapp.com",
+  projectId: "blyse-1eb55",
+  storageBucket: "blyse-1eb55.firebasestorage.app",
+  messagingSenderId: "691535421859",
+  appId: "1:691535421859:web:64e41b3baf5b7f082f3a16"
+};

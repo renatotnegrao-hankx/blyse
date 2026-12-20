@@ -1,0 +1,229 @@
+name: Publicar Blyse (app Android, versão web e servidor)
+
+# A cada envio ao main: gera o AAB para a Google Play (assinado com a chave de upload),
+# publica o site + versão para computador no Firebase Hosting e as regras/índices do banco.
+# O servidor (Cloud Functions) é publicado quando os segredos já existem (ver LEIA-ME › Servidor).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      apk_teste:
+        description: 'Gerar também um APK para teste (fica no ramo apk-teste)'
+        type: boolean
+        default: false
+      so_site:
+        description: 'Só publicar o site e o banco (não gera versão nova do app)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+env:
+  PROJETO: blyse-1eb55
+  PACOTE: br.com.blyse.app
+  WIF_PROVIDER: projects/691535421859/locations/global/workloadIdentityPools/github/providers/blyse-repo
+  WIF_SA: github-deploy@blyse-1eb55.iam.gserviceaccount.com
+
+jobs:
+  android:
+    if: ${{ !inputs.so_site }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.38.x, cache: true }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+
+      - name: Configuração do Firebase (app Android br.com.blyse.app)
+        run: |
+          FB="npx --yes firebase-tools@15"
+          APP_ID=$($FB apps:list ANDROID --project "$PROJETO" --json | python3 -c "import json,sys,os; r=json.load(sys.stdin).get('result',[]); print(next((a['appId'] for a in r if a.get('packageName')==os.environ['PACOTE']),''))")
+          if [ -z "$APP_ID" ]; then
+            APP_ID=$($FB apps:create ANDROID "Blyse" --package-name "$PACOTE" --project "$PROJETO" --json | python3 -c "import json,sys; print(json.load(sys.stdin)['result']['appId'])")
+          fi
+          $FB apps:sdkconfig ANDROID "$APP_ID" --project "$PROJETO" --out google-services.json
+          python3 tool/gerar_firebase_options.py google-services.json lib/firebase_options.dart
+
+      - name: Preparar projeto Android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          flutter create --platforms=android --org br.com.blyse --project-name blyse .
+          rm -rf test/widget_test.dart lib/main.dart
+          GRADLE=android/app/build.gradle.kts
+          sed -i "s/applicationId = \"[^\"]*\"/applicationId = \"$PACOTE\"/" "$GRADLE"
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' "$GRADLE"
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="[^"]*"/android:label="Blyse"/' "$MANIFEST"
+          grep -q 'android.permission.INTERNET' "$MANIFEST" || \
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>\n    <uses-feature android:name="android.hardware.location" android:required="false"/>\n    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n    <application#' "$MANIFEST"
+          # Firebase novo exige Kotlin mais recente que o padrão do flutter create
+          sed -i -E 's/(id\(?"org.jetbrains.kotlin.android"\)? version )"[0-9.]+"/\1"2.2.20"/' android/settings.gradle.kts
+          # Assinatura com a chave de upload da Google Play (segredos do GitHub)
+          python3 - "$GRADLE" <<'PY'
+          import sys
+          p=sys.argv[1]; s=open(p).read()
+          if 'signingConfigs {' not in s:
+              s=s.replace('    buildTypes {','''    signingConfigs {
+                  create("upload") {
+                      storeFile = file("upload-keystore.jks")
+                      storePassword = System.getenv("KS_PASS")
+                      keyAlias = "blyse-upload"
+                      keyPassword = System.getenv("KS_PASS")
+                  }
+              }
+
+              buildTypes {''',1)
+              s=s.replace('signingConfig = signingConfigs.getByName("debug")',
+                  'signingConfig = if (file("upload-keystore.jks").exists()) signingConfigs.getByName("upload") else signingConfigs.getByName("debug")',1)
+              open(p,'w').write(s)
+          PY
+          if [ -n "$KS" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS" | base64 -d > android/app/upload-keystore.jks
+            echo "Chave de upload encontrada."
+          else
+            echo "::warning::Sem os segredos ANDROID_KEYSTORE_BASE64/ANDROID_KEYSTORE_PASSWORD: o AAB sai com chave de teste e a Google Play vai recusar."
+          fi
+
+      - name: Dependências e ícone
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: AAB (Google Play)
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          V=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          flutter build appbundle --release -t lib/main_unico.dart --build-number ${{ github.run_number }} --build-name $V
+          cp build/app/outputs/bundle/release/app-release.aab "Blyse-$V-${{ github.run_number }}.aab"
+          keytool -printcert -jarfile "Blyse-$V-${{ github.run_number }}.aab" | grep -E "Owner|SHA1" | head -2 || true
+          echo "VERSAO=$V" >> "$GITHUB_ENV"
+
+      - name: APK para teste (só quando pedido)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apk_teste }}
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          flutter build apk --release -t lib/main_unico.dart --build-number ${{ github.run_number }} --build-name $VERSAO
+          mkdir -p /tmp/apkteste && cp build/app/outputs/flutter-apk/app-release.apk /tmp/apkteste/Blyse-v$VERSAO-${{ github.run_number }}-teste.apk
+          cd /tmp/apkteste && git init -q -b apk-teste
+          git config user.name "Blyse CI"; git config user.email "ci@blyse.app"
+          git add . && git commit -q -m "APK de teste $VERSAO (${{ github.run_number }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-teste
+
+      - name: Limpar a chave do runner
+        if: always()
+        run: rm -f android/app/upload-keystore.jks
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blyse-AAB
+          path: Blyse-*.aab
+          retention-days: 30
+
+      - name: Guardar o AAB na aba Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSAO }}-${{ github.run_number }}
+          name: Blyse ${{ env.VERSAO }} (${{ github.run_number }})
+          files: Blyse-*.aab
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: 3.38.x, cache: true }
+
+      - name: Versão para computador (Flutter web em /app)
+        run: |
+          python3 tool/gerar_firebase_options.py google-services.json lib/firebase_options.dart
+          flutter create --platforms=web --org br.com.blyse --project-name blyse .
+          rm -rf test/widget_test.dart lib/main.dart
+          sed -i 's#<title>[^<]*</title>#<title>Blyse</title>#' web/index.html
+          sed -i 's/"name": "[^"]*"/"name": "Blyse"/; s/"short_name": "[^"]*"/"short_name": "Blyse"/; s/"theme_color": "[^"]*"/"theme_color": "#D00072"/; s/"background_color": "[^"]*"/"background_color": "#F7F7F9"/' web/manifest.json
+          cp assets/web/favicon.png web/favicon.png
+          cp assets/web/Icon-*.png web/icons/
+          flutter pub get
+          flutter build web --release -t lib/main_unico.dart --base-href "/app/"
+
+      - name: Montar o site (apresentação + /app)
+        run: |
+          mkdir -p _site/app
+          cp -r site/* _site/
+          cp -r build/web/* _site/app/
+          # Sem cópia guardada no navegador: cada abertura pega a versão publicada.
+          cat > _site/app/flutter_service_worker.js <<'SW'
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil((async () => {
+            for (const k of await caches.keys()) await caches.delete(k);
+            await self.registration.unregister();
+          })()));
+          SW
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+
+      - name: Publicar site, regras e índices
+        run: npx --yes firebase-tools@15 deploy --only hosting,firestore:rules,firestore:indexes --project "$PROJETO" --non-interactive --force
+
+      - run: echo "Site https://$PROJETO.web.app · versão para computador https://$PROJETO.web.app/app/" >> "$GITHUB_STEP_SUMMARY"
+
+  servidor:
+    runs-on: ubuntu-latest
+    needs: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Segredos do servidor existem?
+        id: seg
+        run: |
+          faltam=""
+          for s in SMTP_HOST SMTP_USER SMTP_PASS MP_APP_ID MP_CLIENT_SECRET MP_TOKEN_KEY MP_WEBHOOK_SECRET WA_APP_SECRET WA_VERIFY_TOKEN WA_TOKEN_KEY ANTHROPIC_API_KEY; do
+            gcloud secrets describe "$s" --project "$PROJETO" >/dev/null 2>&1 || faltam="$faltam $s"
+          done
+          if [ -n "$faltam" ]; then
+            echo "::warning::Servidor (Cloud Functions) não publicado: faltam os segredos$faltam. Rode tool/servidor/preparar.sh no Cloud Shell (ver LEIA-ME)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publicar Cloud Functions
+        if: steps.seg.outputs.ok == 'true'
+        run: |
+          (cd functions && npm ci --no-audit --no-fund)
+          npx --yes firebase-tools@15 deploy --only functions --project "$PROJETO" --non-interactive --force
+      - name: Liberar as funções chamadas pelo app
+        if: steps.seg.outputs.ok == 'true'
+        run: |
+          for f in mpiniciarconexao mpoauthretorno mpdesconectar mpcriarpagamento mpconferirpagamento mpwebhook waIniciarConexao waconcluirconexao wadesconectar whatsappwebhook; do
+            svc=$(echo "$f" | tr '[:upper:]' '[:lower:]')
+            gcloud run services add-iam-policy-binding "$svc" --region southamerica-east1 --project "$PROJETO" \
+              --member=allUsers --role=roles/run.invoker --quiet >/dev/null 2>&1 && echo "ok $svc" || echo "::warning::não liberou $svc"
+          done
