@@ -74,7 +74,7 @@ class _ConviteBarbeiroPageState extends State<ConviteBarbeiroPage> {
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(backgroundColor: superficie),
                     onPressed: widget.onRecusar,
-                    child: const Text('Não, quero cadastrar minha própria salão'),
+                    child: const Text('Não, quero cadastrar minha próprio salão'),
                   ),
                   TextButton(
                     onPressed: sairDaConta,

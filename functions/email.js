@@ -150,7 +150,7 @@ async function enviarLembreteEmail({ uid, user, d, barb, textoAntes }) {
 const aguardandoAceite = (d) => (d.status || 'agendado') === 'agendado' && d.confirmado !== true && d.origem !== 'balcao';
 
 // E-mails do agendamento ao cliente:
-// - CONFIRMADO: só depois que o barbeiro/barbearia aceita (ou na hora, se foi a própria salão que marcou).
+// - CONFIRMADO: só depois que o barbeiro/barbearia aceita (ou na hora, se foi a próprio salão que marcou).
 //   Reagendou e foi aceito de novo → e-mail de "reagendado". Um e-mail por dia/horário (emailConfirmacaoEnviado).
 // - CANCELADO ou RECUSADO: na hora, por quem quer que tenha cancelado (emailCancelamentoEnviado).
 exports.emailAgendamento = onDocumentWritten({ document: 'barbearias/{bid}/agendamentos/{id}', secrets: SEGREDOS_EMAIL }, async (event) => {

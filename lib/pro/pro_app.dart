@@ -22,6 +22,7 @@ import '../core/conta.dart';
 import '../core/pendentes.dart';
 import '../core/agenda_service.dart';
 import '../core/config.dart';
+import '../core/link_salao.dart';
 import '../core/perfil.dart' show BotaoTrocarPerfilDestaque, perfilAtual, escolherPerfil, sairDaConta;
 import '../core/planos.dart';
 import '../core/vinculos.dart';
@@ -128,7 +129,7 @@ class _BarbeariaDoDono extends StatelessWidget {
       builder: (c, s) {
         if (s.hasError) return Carregando(texto: 'Erro ao abrir seu salão.', acao: sair);
         if (!s.hasData) return const Carregando(texto: 'Procurando seu salão...');
-        // Sem salão próprio: profissional ligada a alguma salão abre a área da profissional
+        // Sem salão próprio: profissional ligada a algum salão abre a área da profissional
         // (a opção "Sou profissional" saiu da escolha de perfil); senão, convite ou cadastro do salão.
         if (s.data!.docs.isEmpty) {
           return StreamBuilder<List<Vinculo>>(
@@ -1180,6 +1181,7 @@ class _MenuProPageState extends State<MenuProPage> {
         CartaoMenu(cor: const Color(0xFFD08A1E), icone: Icons.insert_chart_outlined, titulo: 'Relatório do contador', subtitulo: 'Recebimentos e despesas do mês', onTap: () => abrir('Relatório do contador', const FaturamentoPage())),
         const _TituloMenu('Ajustes'),
         CartaoMenu(cor: const Color(0xFF3AA64C), icone: Icons.storefront_outlined, titulo: 'Empresa', subtitulo: 'Dados, cores do app, horário de trabalho, bloqueios e recorrência', onTap: () => abrir('Empresa', const ConfigPage())),
+        CartaoMenu(cor: const Color(0xFFD00072), icone: Icons.qr_code_2, titulo: 'Link de agendamento', subtitulo: 'Link e QR code para as suas clientes agendarem', onTap: () => abrir('Link de agendamento', const _LinkAgendamentoPage())),
         const ItensConta(),
         if (_admin)
           CartaoMenu(cor: const Color(0xFF3F3F46), icone: Icons.admin_panel_settings_outlined, titulo: 'Painel do administrador', subtitulo: 'Salões, testes, assinaturas e cortesias', onTap: () => abrir('Painel do administrador', const AdminSistemaPage())),
@@ -1730,5 +1732,16 @@ class _MovimentoDoDia extends StatelessWidget {
         Text(fmtHora(quando), style: TextStyle(color: textoSuave, fontSize: 12, fontWeight: FontWeight.w700)),
       ]),
     );
+  }
+}
+
+
+/// Link e QR code do salão (o Blyse não tem vitrine pública: as clientes chegam por aqui).
+class _LinkAgendamentoPage extends StatelessWidget {
+  const _LinkAgendamentoPage();
+  @override
+  Widget build(BuildContext context) {
+    final cfg = ConfigScope.of(context);
+    return ListView(padding: const EdgeInsets.all(16), children: [LinkAgendamentoCard(salaoId: cfg.id, nome: cfg.nome)]);
   }
 }

@@ -597,7 +597,7 @@ class _AlugueisState extends State<_Alugueis> {
                 ]),
                 const SizedBox(height: 12),
                 if (ids.isEmpty)
-                  const Padding(padding: EdgeInsets.all(12), child: Text('Nenhuma salão cadastrado.'))
+                  const Padding(padding: EdgeInsets.all(12), child: Text('Nenhum salão cadastrado.'))
                 else
                   Card(
                     child: Column(children: [

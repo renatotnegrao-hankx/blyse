@@ -75,4 +75,4 @@ com profissionais, serviços, pacotes, estoque, clientes, agenda e 30 dias de hi
 separado dos salões reais e com validade curta.
 
 ## Versão anterior
-O Blyse feito antes em Next.js + Flutter (fases 1 a 3) está guardado na tag `blyse-v1-nextjs`.
+O Blyse feito antes em Next.js + Flutter (fases 1 a 3) continua no histórico do Git: commit `7530622` (`git checkout 7530622`).

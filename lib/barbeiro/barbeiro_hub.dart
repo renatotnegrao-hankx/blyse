@@ -1554,7 +1554,7 @@ class _SemVinculo extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.store_mall_directory_outlined, size: 64, color: textoSuave),
           const SizedBox(height: 12),
-          Text('Nenhuma salão ligado ao seu e-mail ainda', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          Text('Nenhum salão ligado ao seu e-mail ainda', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
           const SizedBox(height: 8),
           Text('Peça para cada salão onde você trabalha cadastrar o e-mail ${emailAtual()} em Equipe › Profissional. '
               'Assim que cadastrarem, a agenda delas aparece aqui automaticamente.\n\nEnquanto isso, você pode usar o seu financeiro.',

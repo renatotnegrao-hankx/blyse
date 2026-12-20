@@ -794,7 +794,7 @@ class _VitrineCadeirasPageState extends State<VitrineCadeirasPage> {
           if (barbs.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('Nenhuma salão anunciando espaços no momento.', textAlign: TextAlign.center, style: TextStyle(color: textoSuave)),
+              child: Text('Nenhum salão anunciando espaços no momento.', textAlign: TextAlign.center, style: TextStyle(color: textoSuave)),
             ),
           for (final b in barbs)
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

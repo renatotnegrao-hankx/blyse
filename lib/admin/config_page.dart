@@ -139,8 +139,6 @@ class _ConfigPageState extends State<ConfigPage> {
         ]),
       ),
       const SizedBox(height: 16),
-      LinkAgendamentoCard(salaoId: cfg.id, nome: cfg.nome),
-      const SizedBox(height: 16),
       // Configurações centralizadas da empresa (valem só para este salão)
       Card(
         margin: EdgeInsets.zero,
@@ -188,6 +186,8 @@ class _ConfigPageState extends State<ConfigPage> {
           onChanged: (v) => configRef.update({'aceiteAutomatico': v}),
         ),
       ),
+      const SizedBox(height: 12),
+      LinkAgendamentoCard(salaoId: cfg.id, nome: cfg.nome),
       const SizedBox(height: 16),
       const Text('Cor do tema', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
       const SizedBox(height: 8),

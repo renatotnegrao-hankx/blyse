@@ -21,7 +21,7 @@ bool aguardandoResposta(Map<String, dynamic> m, DateTime agora) =>
     m['status'] == 'agendado' &&
     m['confirmado'] != true &&
     str(m['clienteUid']).isNotEmpty &&
-    m['origem'] != 'balcao' && // marcado pela própria salão: não precisa de aceite
+    m['origem'] != 'balcao' && // marcado pela próprio salão: não precisa de aceite
 
     (toDate(m['data'])?.isAfter(agora) ?? false);
 
