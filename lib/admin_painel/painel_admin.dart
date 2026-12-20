@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../aluguel/aluguel.dart' show alugueisRef, cobrancasRef, chaveMes, nomeMes, taxaDe, taxaAluguelPct, tiposAluguel, descricaoItens;
 import '../core/config.dart';
+import '../core/conta.dart' show trocarSenha;
 import '../core/planos.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
@@ -139,6 +140,24 @@ class _PainelAdminGateState extends State<PainelAdminGate> {
                 onPressed: _ocupado ? null : () => _entrar(criar: true),
                 child: const Text('Primeiro acesso: criar o login com o e-mail e a senha digitados'),
               ),
+              TextButton(
+                onPressed: _ocupado
+                    ? null
+                    : () async {
+                        final e = _email.text.trim().toLowerCase();
+                        if (!e.contains('@')) {
+                          setState(() => _erro = 'Digite o e-mail para receber o link de nova senha.');
+                          return;
+                        }
+                        try {
+                          await auth.sendPasswordResetEmail(email: e);
+                          if (mounted) setState(() => _erro = 'Enviamos para $e um link para criar uma nova senha.');
+                        } catch (_) {
+                          if (mounted) setState(() => _erro = 'Não foi possível enviar o link agora.');
+                        }
+                      },
+                child: const Text('Esqueci minha senha'),
+              ),
             ]),
           );
         }
@@ -161,7 +180,10 @@ class _PainelAdminGateState extends State<PainelAdminGate> {
               return Scaffold(
                 appBar: AppBar(
                   title: const Text('Admin — Salões'),
-                  actions: [IconButton(tooltip: 'Sair', onPressed: _sair, icon: const Icon(Icons.logout))],
+                  actions: [
+                    IconButton(tooltip: 'Trocar senha', onPressed: () => trocarSenha(c), icon: const Icon(Icons.lock_reset)),
+                    IconButton(tooltip: 'Sair', onPressed: _sair, icon: const Icon(Icons.logout)),
+                  ],
                 ),
                 body: const AdminSistemaPage(),
               );
@@ -211,6 +233,7 @@ class _PainelAdminPageState extends State<PainelAdminPage> {
             padding: const EdgeInsets.only(top: 24),
             child: Column(children: [
               Text(str(auth.currentUser?.email), style: TextStyle(color: textoSuave, fontSize: 12)),
+              TextButton.icon(onPressed: () => trocarSenha(context), icon: const Icon(Icons.lock_reset, size: 18), label: const Text('Trocar senha')),
               TextButton.icon(onPressed: _sair, icon: const Icon(Icons.logout, size: 18), label: const Text('Sair')),
             ]),
           ),
