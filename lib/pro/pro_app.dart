@@ -370,12 +370,11 @@ class _ProShellState extends State<ProShell> {
     final atual = secoes[_secao];
     final temBarraPropria = atual.$2 == 'Comandas' || atual.$2 == 'Caixa';
     final compacto = MediaQuery.sizeOf(context).width < 1100;
-    final fundoMenu = corMenuLateral;
-    const textoMenu = Color(0xFFC6D3E4);
-    const secaoMenu = Color(0xFF8C93A3);
+    const textoMenu = Color(0xFFF8DCEB);
+    const secaoMenu = Color(0xFFEBA9CB);
     Widget item(int i) {
       final sel = i == _secao;
-      final cor = sel ? Colors.white : textoMenu;
+      final cor = sel ? douradoTexto : textoMenu;
       final conteudo = compacto
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -387,7 +386,7 @@ class _ProShellState extends State<ProShell> {
               ]),
             )
           : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(children: [
                 Icon(secoes[i].$3, size: 19, color: sel ? azulAcao : textoMenu),
                 const SizedBox(width: 12),
@@ -398,14 +397,14 @@ class _ProShellState extends State<ProShell> {
               ]),
             );
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 1),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Material(
-          color: sel ? const Color(0x1FFFFFFF) : Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: sel ? BorderSide(color: azulAcao.withValues(alpha: .55)) : BorderSide.none,
-          ),
-          child: InkWell(borderRadius: BorderRadius.circular(10), onTap: () => setState(() => _secao = i), child: conteudo),
+          // item escolhido: pílula branca com o texto em magenta
+          color: sel ? Colors.white : Colors.transparent,
+          elevation: sel ? 2 : 0,
+          shadowColor: const Color(0x55300018),
+          shape: compacto ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)) : const StadiumBorder(),
+          child: InkWell(customBorder: compacto ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)) : const StadiumBorder(), onTap: () => setState(() => _secao = i), child: conteudo),
         ),
       );
     }
@@ -413,15 +412,22 @@ class _ProShellState extends State<ProShell> {
     return Scaffold(
       body: Row(children: [
         Container(
-          width: compacto ? 92 : 248,
-          color: fundoMenu,
+          width: compacto ? 100 : 264,
+          // menu lateral flutuante, arredondado, em degradê vinho → magenta
+          margin: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: gradMenuLateral),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [BoxShadow(color: Color(0x40760040), blurRadius: 28, offset: Offset(0, 12))],
+          ),
           child: SafeArea(
             child: ListView(padding: EdgeInsets.fromLTRB(compacto ? 8 : 12, 14, compacto ? 8 : 12, 14), children: [
               if (compacto)
-                Center(child: ClipRRect(borderRadius: BorderRadius.circular(12), child: const LogoBarbearia(tamanho: 44)))
+                Center(child: ClipRRect(borderRadius: BorderRadius.circular(16), child: const LogoBarbearia(tamanho: 48)))
               else
                 Row(children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(12), child: const LogoBarbearia(tamanho: 44)),
+                  ClipRRect(borderRadius: BorderRadius.circular(16), child: const LogoBarbearia(tamanho: 48)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

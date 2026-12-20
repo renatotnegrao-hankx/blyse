@@ -169,6 +169,10 @@ jobs:
         run: |
           mkdir -p _site/app
           cp -r site/* _site/
+          # telas reais (salão de demonstração) capturadas pelo workflow "Capturar telas do app"
+          mkdir -p _site/img
+          cp telas-reais/claro/18-desktop-agenda.png _site/img/desktop.png
+          cp telas-reais/claro/02-inicio.png _site/img/celular.png
           cp -r build/web/* _site/app/
           # Sem cópia guardada no navegador: cada abertura pega a versão publicada.
           cat > _site/app/flutter_service_worker.js <<'SW'

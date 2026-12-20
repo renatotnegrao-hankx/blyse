@@ -14,14 +14,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--mag:#D00072;--rosa:#F34B9B;--vinho:#76003F;--fundo:#F7F7F9;--cartao:#fff;--texto:#1F1A1D;--medio:#4A4247;--suave:#777;--linha:#ECE6EA;--verde:#1F9D57;--r:22px}
+:root{--mag:#D00072;--rosa:#F34B9B;--vinho:#76003F;--fundo:#FAF5F8;--cartao:#fff;--texto:#1F1A1D;--medio:#4A4247;--suave:#777;--linha:#F0E2EA;--verde:#1F9D57;--r:28px}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 .wrap{width:min(1140px,92vw);margin:0 auto}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:14px;font-weight:800;font-size:15.5px;border:1.5px solid transparent;transition:.2s;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 26px;border-radius:999px;font-weight:800;font-size:15.5px;border:1.5px solid transparent;transition:.2s;cursor:pointer}
 .btn-mag{background:var(--mag);color:#fff;box-shadow:0 12px 30px -14px rgba(208,0,114,.6)}
 .btn-mag:hover{background:#B80065;transform:translateY(-1px)}
 .btn-linha{border-color:rgba(208,0,114,.35);color:var(--mag);background:#fff}
@@ -39,22 +39,25 @@ header{position:sticky;top:0;z-index:50;background:rgba(247,247,249,.88);backdro
 .nav .btn{padding:10px 18px;font-size:14px}
 @media(max-width:860px){.nav nav{display:none}.nav .btn{margin-left:auto}}
 .hero{padding:72px 0 64px;background:radial-gradient(800px 480px at 90% 0%,rgba(243,75,155,.16),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(118,0,63,.07),transparent 60%)}
-.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.hero-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:center}
 .selo{display:inline-flex;gap:8px;align-items:center;padding:7px 14px;border-radius:99px;background:#FDE8F2;color:var(--vinho);font-weight:700;font-size:13.5px;margin-bottom:20px}
 .hero h1{font-size:clamp(36px,5vw,58px);line-height:1.06;font-weight:800;letter-spacing:-.03em}
 .hero h1 span{color:var(--mag)}
 .hero p.lead{color:var(--medio);font-size:18.5px;margin:20px 0 30px;max-width:560px}
 .acoes{display:flex;gap:12px;flex-wrap:wrap}
 .hero .nota{margin-top:18px;color:var(--suave);font-size:14px}
-.cartao-app{background:linear-gradient(160deg,var(--mag),var(--vinho));border-radius:32px;padding:28px;color:#fff;box-shadow:0 40px 80px -40px rgba(118,0,63,.55)}
-.cartao-app img{width:96px;border-radius:24px;margin-bottom:18px;box-shadow:0 10px 24px -10px rgba(0,0,0,.4)}
-.cartao-app .linha{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.12);margin-top:10px;font-weight:600}
-.cartao-app .linha b{font-weight:800}
+.palco{position:relative;padding-bottom:30px}
+.tela-pc{background:#fff;border-radius:26px;padding:10px;box-shadow:0 50px 90px -40px rgba(118,0,63,.45),0 0 0 1px var(--linha)}
+.tela-pc img{border-radius:18px;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left}
+.tela-cel{position:absolute;right:-18px;bottom:0;width:30%;background:#1F1A1D;border-radius:34px;padding:7px;box-shadow:0 40px 70px -30px rgba(118,0,63,.6)}
+.tela-cel img{border-radius:28px;width:100%;aspect-ratio:9/19.5;object-fit:cover;object-position:top}
+.palco .legenda{margin-top:14px;color:var(--suave);font-size:13px}
+@media(max-width:900px){.tela-cel{right:4px}}
 @media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
 .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
 @media(max-width:900px){.grade{grid-template-columns:1fr 1fr}}@media(max-width:600px){.grade{grid-template-columns:1fr}}
 .item{background:var(--cartao);border:1px solid var(--linha);border-radius:var(--r);padding:24px;box-shadow:0 10px 30px -28px rgba(118,0,63,.35)}
-.item .ic{width:44px;height:44px;border-radius:14px;background:#FDE8F2;color:var(--mag);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.item .ic{width:48px;height:48px;border-radius:16px;background:#FDE8F2;color:var(--mag);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
 .item .ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .item h3{font-size:17.5px;margin-bottom:6px}
 .item p{color:var(--suave);font-size:15px}
@@ -78,13 +81,13 @@ header{position:sticky;top:0;z-index:50;background:rgba(247,247,249,.88);backdro
 .plano li::before{content:'✓';color:var(--verde);font-weight:800;margin-right:8px}
 .plano .btn{margin-top:auto}
 .faq{max-width:780px;margin:36px auto 0;display:grid;gap:12px}
-details{background:#fff;border:1px solid var(--linha);border-radius:16px;padding:18px 20px}
+details{background:#fff;border:1px solid var(--linha);border-radius:22px;padding:18px 20px}
 summary{cursor:pointer;font-weight:700;font-size:16.5px;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary::after{content:'+';float:right;color:var(--mag);font-weight:800}
 details[open] summary::after{content:'–'}
 details p{color:var(--medio);margin-top:10px}
-.chamada{background:linear-gradient(140deg,var(--mag),var(--vinho));color:#fff;border-radius:32px;padding:56px 40px;text-align:center}
+.chamada{background:linear-gradient(140deg,var(--mag),var(--vinho));color:#fff;border-radius:40px;padding:56px 40px;text-align:center}
 .chamada h2{color:#fff}.chamada .sub{color:rgba(255,255,255,.85)}
 .chamada .acoes{justify-content:center;margin-top:28px}
 .chamada .btn-linha{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
@@ -122,14 +125,10 @@ footer a:hover{color:var(--mag)}
       </div>
       <p class="nota">30 dias grátis, sem cartão. Para a cliente, é sempre grátis.</p>
     </div>
-    <div class="cartao-app" aria-hidden="true">
-      <img src="logo.png" alt="">
-      <div style="font-size:20px;font-weight:800">Seu dia no Blyse</div>
-      <div style="opacity:.85;font-size:14px">Exemplo ilustrativo</div>
-      <div class="linha"><span>Agenda de hoje</span><b>em colunas por profissional</b></div>
-      <div class="linha"><span>Clientes agendando</span><b>pelo seu link</b></div>
-      <div class="linha"><span>Caixa e comissões</span><b>fechados sozinhos</b></div>
-      <div class="linha"><span>Lembretes</span><b>pelo WhatsApp</b></div>
+    <div class="palco">
+      <div class="tela-pc"><img src="img/desktop.png" alt="Agenda da equipe no Blyse, no computador (salão de demonstração)"></div>
+      <div class="tela-cel"><img src="img/celular.png" alt="Início do Blyse no celular (salão de demonstração)"></div>
+      <div class="legenda">Telas reais do Blyse com o salão de demonstração (dados fictícios).</div>
     </div>
   </div>
 </section>

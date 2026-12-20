@@ -79,11 +79,11 @@ double _mescla(double claro, double escuro) {
   return m == 0 ? 0 : (_esc ? escuro : claro) * m;
 }
 
-Color get _fundoBase => _esc ? const Color(0xFF120D11) : const Color(0xFFF7F7F9);
+Color get _fundoBase => _esc ? const Color(0xFF140D12) : const Color(0xFFFAF5F8);
 Color get fundoApp => misturar(_fundoBase, corSecundaria, _mescla(.035, .09));
-Color get superficie => misturar(_esc ? const Color(0xFF1A1A1E) : Colors.white, corSecundaria, _mescla(.012, .07));
-Color get superficie2 => misturar(_esc ? const Color(0xFF24242A) : const Color(0xFFF0F0F2), corSecundaria, _mescla(.05, .10));
-Color get linhaCor => misturar(_esc ? const Color(0xFF2E2E36) : const Color(0xFFE4E4E7), corSecundaria, _mescla(.06, .10));
+Color get superficie => misturar(_esc ? const Color(0xFF1F161C) : Colors.white, corSecundaria, _mescla(.012, .07));
+Color get superficie2 => misturar(_esc ? const Color(0xFF2A1F26) : const Color(0xFFFCEFF5), corSecundaria, _mescla(.05, .10));
+Color get linhaCor => misturar(_esc ? const Color(0xFF34262F) : const Color(0xFFF0E2EA), corSecundaria, _mescla(.06, .10));
 Color get textoApp => _esc ? const Color(0xFFF4F4F5) : const Color(0xFF18181B);
 Color get textoSuave => _esc ? const Color(0xFFB3A9B0) : const Color(0xFF777777);
 Color get textoMedio => _esc ? const Color(0xFFD4D4D8) : const Color(0xFF3F3F46);
@@ -120,7 +120,12 @@ Color get douradoTexto {
 Color get corSobreAcao => dourado.computeLuminance() > .40 ? const Color(0xFF111111) : Colors.white;
 
 /// Fundo do menu lateral (computador/tablet): a secundária bem escura.
-Color get corMenuLateral => coresUsuario.value == null ? const Color(0xFF4A0027) : misturar(corSecundaria, Colors.black, .35);
+Color get corMenuLateral => coresUsuario.value == null ? const Color(0xFF5A0731) : misturar(corSecundaria, Colors.black, .35);
+
+/// Degradê do menu lateral (computador/tablet): vinho com um toque de magenta.
+List<Color> get gradMenuLateral => coresUsuario.value == null
+    ? const [Color(0xFF9B0B57), Color(0xFF5A0731)]
+    : [misturar(corSecundaria, dourado, .25), corMenuLateral];
 List<Color> get gradEscuro => coresUsuario.value == null
     ? const [Color(0xFF8A0A4C), Color(0xFF3A001F)]
     : [misturar(corSecundaria, dourado, .12), misturar(corSecundaria, Colors.black, .45)];
@@ -474,7 +479,8 @@ ThemeData temaBarber() {
     outline: linhaCor,
     error: vermelho,
   );
-  final borda = OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: linhaCor));
+  // Visual Blyse: formas bem arredondadas (cartões 24, campos 18, botões em pílula) e sombras suaves rosadas.
+  final borda = OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: linhaCor));
   return ThemeData(
     useMaterial3: true,
     fontFamily: 'PlusJakartaSans',
@@ -491,16 +497,16 @@ ThemeData temaBarber() {
       elevation: 0,
       iconTheme: IconThemeData(color: textoApp),
       actionsIconTheme: IconThemeData(color: textoApp),
-      titleTextStyle: TextStyle(color: textoApp, fontSize: 19, fontWeight: FontWeight.w700),
+      titleTextStyle: TextStyle(color: textoApp, fontSize: 20, fontWeight: FontWeight.w800, fontFamily: 'PlusJakartaSans', letterSpacing: -.2),
     ),
     cardTheme: CardThemeData(
       color: superficie,
       surfaceTintColor: superficie,
-      elevation: 0,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: linhaCor)),
+      elevation: _esc ? 0 : 1.5,
+      shadowColor: const Color(0x33B0005F),
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: linhaCor)),
     ),
-    listTileTheme: ListTileThemeData(iconColor: textoSuave),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: superficie2,
@@ -508,7 +514,8 @@ ThemeData temaBarber() {
       hintStyle: TextStyle(color: textoSuave),
       border: borda,
       enabledBorder: borda,
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: azulMarinho, width: 2)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: azulMarinho, width: 2)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -517,8 +524,9 @@ ThemeData temaBarber() {
         disabledBackgroundColor: superficie2,
         disabledForegroundColor: textoSuave,
         minimumSize: const Size(48, 50),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'PlusJakartaSans'),
+        shape: const StadiumBorder(),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -526,28 +534,40 @@ ThemeData temaBarber() {
         foregroundColor: _esc ? azulMarinho : douradoTexto,
         side: BorderSide(color: linhaCor),
         minimumSize: const Size(48, 50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: const StadiumBorder(),
       ),
     ),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: _esc ? azulMarinho : douradoTexto)),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: _esc ? azulMarinho : douradoTexto, shape: const StadiumBorder())),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(shape: const StadiumBorder(), minimumSize: const Size(48, 50))),
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: const CircleBorder())),
     chipTheme: ChipThemeData(
       backgroundColor: superficie2,
       selectedColor: azulMarinho,
       side: BorderSide(color: linhaCor),
       labelStyle: TextStyle(color: textoApp),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      shape: const StadiumBorder(),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: superficie,
+      elevation: 3,
+      shadowColor: const Color(0x33B0005F),
+      indicatorShape: const StadiumBorder(),
       indicatorColor: azulMarinho.withAlpha(40),
       iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(color: s.contains(WidgetState.selected) ? (_esc ? azulMarinho : douradoTexto) : textoSuave)),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
           fontSize: 12, color: s.contains(WidgetState.selected) ? (_esc ? azulMarinho : douradoTexto) : textoSuave, fontWeight: FontWeight.w600)),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: superficie, surfaceTintColor: superficie),
-    bottomSheetTheme: BottomSheetThemeData(backgroundColor: superficie, surfaceTintColor: superficie),
-    popupMenuTheme: PopupMenuThemeData(color: superficie2, surfaceTintColor: superficie2),
-    snackBarTheme: SnackBarThemeData(backgroundColor: superficie2, contentTextStyle: TextStyle(color: textoApp)),
+    dialogTheme: DialogThemeData(backgroundColor: superficie, surfaceTintColor: superficie, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+    bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: superficie, surfaceTintColor: superficie, showDragHandle: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+    popupMenuTheme: PopupMenuThemeData(color: superficie, surfaceTintColor: superficie, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+    snackBarTheme: SnackBarThemeData(
+        backgroundColor: _esc ? superficie2 : const Color(0xFF3A0A25), contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+    listTileTheme: ListTileThemeData(iconColor: textoSuave, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+    dividerTheme: DividerThemeData(color: linhaCor, space: 1),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? corSobreAcao : textoSuave),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? azulMarinho : superficie2),
