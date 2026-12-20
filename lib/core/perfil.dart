@@ -440,7 +440,7 @@ class EscolhaPerfilPage extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    const Center(child: LogoMarca(largura: 98)),
+                    const Center(child: LogoMarca(largura: 49)),
                     const SizedBox(height: 16),
                     Text('Escolha o seu perfil para acessar', textAlign: TextAlign.center, style: TextStyle(color: textoApp, fontSize: 26, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 6),
