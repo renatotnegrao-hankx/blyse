@@ -135,7 +135,7 @@ service cloud.firestore {
       }
 
       match /appointments/{id} {
-        allow read: if can(c, 'agenda.view_all')
+        allow read: if can(c, 'agenda.view_all') || can(c, 'reports.view')
           || (can(c, 'agenda.view_own') && resource.data.professionalUid == request.auth.uid);
         allow write: if false;  // somente Functions: conflito de horário é verificado em transação
       }

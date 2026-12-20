@@ -1,14 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { CalendarClock, Check, CheckCheck, MessageCircle, UserX, X } from 'lucide-react';
+import { CalendarClock, Check, CheckCheck, HandCoins, MessageCircle, UserX, X } from 'lucide-react';
+import { CheckoutPanel } from '@/components/finance/checkout';
 import { Alert, Badge, Button, SelectField, Skeleton, TextField } from '@/components/ui';
 import { STATUS, formatBRL, formatDateBR, formatDuration, formatPhone, hhmm, whatsappLink, type Appointment, type AppointmentStatus, type Professional } from '@/lib/agenda';
 import { friendlyError } from '@/lib/errors';
 import { call } from '@/lib/firebase';
 import { useCompany } from '@/lib/session';
 
-type Mode = 'view' | 'cancel' | 'reschedule';
+type Mode = 'view' | 'cancel' | 'reschedule' | 'checkout';
 
 export function AppointmentDetails({ appt, professionals, onDone }: { appt: Appointment; professionals: Professional[]; onDone: (msg: string | null) => void }) {
   const { company, can, member } = useCompany();
@@ -25,6 +26,7 @@ export function AppointmentDetails({ appt, professionals, onDone }: { appt: Appo
   const [squeeze, setSqueeze] = useState(false);
   const [slots, setSlots] = useState<string[] | null>(null);
   const open = ['scheduled', 'confirmed'].includes(appt.status);
+  const canReceive = can('payments.receive') && ['scheduled', 'confirmed', 'completed'].includes(appt.status) && appt.paymentStatus !== 'paid';
   const wa = whatsappLink(appt.clientPhone);
   const pros = professionals.filter((p) => p.inAgenda && p.active !== false && (can('agenda.manage') || p.uid === member.uid));
 
@@ -59,6 +61,8 @@ export function AppointmentDetails({ appt, professionals, onDone }: { appt: Appo
         {appt.source === 'online' && <Badge>Agendado online</Badge>}
         {appt.isSqueeze && <Badge tone="warning">Encaixe</Badge>}
         {appt.seriesId && <Badge>Recorrente {appt.seriesIndex ? `· ${appt.seriesIndex}ª` : ''}</Badge>}
+        {appt.paymentStatus === 'paid' && <Badge tone="success">Pago {formatBRL(appt.paidCents ?? 0)}</Badge>}
+        {appt.paymentStatus === 'refunded' && <Badge tone="danger">Estornado</Badge>}
       </div>
       <dl className="bl-grid" style={{ margin: 0, gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}>
         <div><dt className="bl-stat-label">Quando</dt><dd style={{ margin: 0 }}><strong>{formatDateBR(appt.date, { weekday: 'long', day: '2-digit', month: 'long' })}</strong><br />{hhmm(appt.startMin)}–{hhmm(appt.endMin)} ({formatDuration(appt.durationMin)})</dd></div>
@@ -90,7 +94,8 @@ export function AppointmentDetails({ appt, professionals, onDone }: { appt: Appo
             {wa && <a className="bl-btn bl-btn--secondary bl-btn--sm" href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} aria-hidden /> WhatsApp</a>}
             <span className="bl-spacer" />
             {manage && appt.status === 'scheduled' && <Button size="sm" variant="secondary" icon={<Check size={16} />} loading={busy === 'confirmed'} onClick={() => status('confirmed', 'Atendimento confirmado.')}>Confirmar</Button>}
-            {manage && open && <Button size="sm" icon={<CheckCheck size={16} />} loading={busy === 'completed'} onClick={() => status('completed', 'Atendimento concluído.')}>Concluir</Button>}
+            {manage && open && <Button size="sm" variant={canReceive ? 'secondary' : 'primary'} icon={<CheckCheck size={16} />} loading={busy === 'completed'} onClick={() => status('completed', 'Atendimento concluído.')}>Concluir</Button>}
+            {canReceive && <Button size="sm" icon={<HandCoins size={16} />} onClick={() => setMode('checkout')}>Receber</Button>}
           </div>
           {manage && open && (
             <div className="bl-row" style={{ borderTop: '1px solid var(--bl-neutral-border)', paddingTop: 12 }}>
@@ -103,6 +108,8 @@ export function AppointmentDetails({ appt, professionals, onDone }: { appt: Appo
           {manage && appt.status === 'no_show' && <Button size="sm" variant="secondary" loading={busy === 'scheduled'} onClick={() => status('scheduled', 'Falta desfeita.')}>Desfazer falta</Button>}
         </>
       )}
+
+      {mode === 'checkout' && <CheckoutPanel appt={appt} onBack={() => setMode('view')} onDone={(msg) => onDone(msg)} />}
 
       {mode === 'cancel' && (
         <div className="bl-stack">

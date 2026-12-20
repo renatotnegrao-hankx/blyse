@@ -19,6 +19,7 @@ export type Appointment = {
   date: string; startMin: number; endMin: number; startAt: Timestamp; durationMin: number; priceCents: number;
   status: AppointmentStatus; source: 'staff' | 'online'; notes: string; isSqueeze: boolean; seriesId: string | null;
   seriesIndex: number | null; cancelReason?: string | null;
+  saleId?: string | null; paymentStatus?: 'paid' | 'refunded' | null; paidCents?: number;
 };
 export type Client = {
   id: string; name: string; nameLower: string; phone: string | null; email: string | null; birthDate: string | null;
