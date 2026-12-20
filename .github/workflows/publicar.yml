@@ -163,6 +163,7 @@ jobs:
           flutter create --platforms=web --org br.com.blyse --project-name blyse .
           rm -rf test/widget_test.dart lib/main.dart
           sed -i 's#<title>[^<]*</title>#<title>Blyse</title>#' web/index.html
+          sed -i 's#content="A new Flutter project."#content="Blyse — gestão profissional para negócios de beleza"#' web/index.html
           sed -i 's/"name": "[^"]*"/"name": "Blyse"/; s/"short_name": "[^"]*"/"short_name": "Blyse"/; s/"theme_color": "[^"]*"/"theme_color": "#D00072"/; s/"background_color": "[^"]*"/"background_color": "#F7F7F9"/' web/manifest.json
           cp assets/web/favicon.png web/favicon.png
           cp assets/web/Icon-*.png web/icons/
