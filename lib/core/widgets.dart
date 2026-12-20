@@ -379,7 +379,8 @@ class LinhaBorda extends StatelessWidget {
 }
 
 Color corDoNome(String nome) {
-  const cores = [Color(0xFF2F78D4), Color(0xFF2FAE5D), Color(0xFF8E5BD6), Color(0xFFD08A1E), Color(0xFFC2412D), Color(0xFF1B4A7A)];
+  // paleta Blyse para as iniciais: magenta, ameixa, rosa-escuro, lilás, coral e vinho
+  const cores = [Color(0xFFD00072), Color(0xFF8E3FB0), Color(0xFFC2185B), Color(0xFF7B5EA7), Color(0xFFD9534F), Color(0xFF76003F)];
   return cores[nome.codeUnits.fold<int>(0, (a, c) => a + c) % cores.length];
 }
 

@@ -20,6 +20,7 @@ on:
 permissions:
   contents: write
   id-token: write
+  pages: write
 
 concurrency:
   group: publicar
@@ -188,10 +189,35 @@ jobs:
           workload_identity_provider: ${{ env.WIF_PROVIDER }}
           service_account: ${{ env.WIF_SA }}
 
+      - uses: google-github-actions/setup-gcloud@v2
       - name: Publicar site, regras e índices
         run: npx --yes firebase-tools@15 deploy --only hosting,firestore:rules,firestore:indexes --project "$PROJETO" --non-interactive --force
 
       - run: echo "Site https://$PROJETO.web.app · versão para computador https://$PROJETO.web.app/app/" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Liberar o domínio próprio para o login
+        run: |
+          T=$(gcloud auth print-access-token 2>/dev/null || true)
+          [ -z "$T" ] && exit 0
+          URL="https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJETO/config"
+          NOVO=$(curl -s -H "Authorization: Bearer $T" -H "X-Goog-User-Project: $PROJETO" "$URL" | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin).get("authorizedDomains",[])
+          for x in ["www.blyse.com.br","blyse.com.br"]:
+              if x not in d: d.append(x)
+          print(json.dumps({"authorizedDomains":d}))')
+          curl -s -o /dev/null -w "%{http_code}\n" -X PATCH -H "Authorization: Bearer $T" -H "X-Goog-User-Project: $PROJETO" -H "Content-Type: application/json" \
+            "$URL?updateMask=authorizedDomains" -d "$NOVO" || true
+
+      # Mesmo site no GitHub Pages (domínio www.blyse.com.br), como no BarberBill.
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: pages
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.pages.outcome == 'failure'
+        run: echo "::warning::GitHub Pages não publicado. Em Settings › Pages, escolha Source = GitHub Actions."
 
   servidor:
     runs-on: ubuntu-latest

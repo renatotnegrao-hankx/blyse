@@ -985,15 +985,15 @@ class _BarbeirosHoje extends StatefulWidget {
   State<_BarbeirosHoje> createState() => _BarbeirosHojeState();
 }
 
-/// Cores no estilo Google (fundo claro + cor forte) para os cartões das profissionais.
+/// Cores dos cartões das profissionais (fundo claro + cor forte), na paleta Blyse.
 final _coresGoogle = [
-  (superficie2, Color(0xFF1A73E8)),
-  (tintVermelho, Color(0xFFD93025)),
-  (tintAmarelo, Color(0xFFE37400)),
-  (tintVerde, Color(0xFF188038)),
+  (superficie2, Color(0xFFD00072)),
+  (tintRoxo, Color(0xFF8E3FB0)),
+  (tintVermelho, Color(0xFFC2185B)),
+  (tintAmarelo, Color(0xFFB4532A)),
 ];
 
-/// Anel de 4 cores (azul, vermelho, amarelo e verde) em volta da foto.
+/// Anel em degradê rosa/magenta em volta da foto da profissional em foco.
 class _AnelGoogle extends StatelessWidget {
   final Widget child;
   const _AnelGoogle({required this.child});
@@ -1003,9 +1003,8 @@ class _AnelGoogle extends StatelessWidget {
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
           gradient: SweepGradient(colors: [
-            Color(0xFF4285F4), Color(0xFF4285F4), Color(0xFFEA4335), Color(0xFFEA4335),
-            Color(0xFFFBBC04), Color(0xFFFBBC04), Color(0xFF34A853), Color(0xFF34A853),
-          ], stops: [0, .25, .25, .5, .5, .75, .75, 1]),
+            Color(0xFFD00072), Color(0xFFF34B9B), Color(0xFFFFB3D4), Color(0xFF9B0B57), Color(0xFFD00072),
+          ]),
         ),
         child: Container(padding: const EdgeInsets.all(2), decoration: BoxDecoration(color: fundoApp, shape: BoxShape.circle), child: child),
       );
