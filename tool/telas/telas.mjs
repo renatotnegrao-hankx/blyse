@@ -39,7 +39,7 @@ async function rotulos() {
 import fs from 'fs'; fs.mkdirSync('out', { recursive: true });
 const tema = process.env.TEMA || 'claro';
 
-/// Abre o app limpo, escolhe Salão e entra na demonstração.
+/// Abre o app limpo, escolhe Profissional & Salão e entra na demonstração.
 async function entrarDemo() {
   await p.goto(URL, { waitUntil: 'networkidle2', timeout: 120000 });
   await p.evaluate(t => { localStorage.clear(); localStorage.setItem('flutter.tema_escuro', t === 'escuro' ? 'true' : 'false'); }, tema);
@@ -47,7 +47,7 @@ async function entrarDemo() {
   await espera(7000);
 }
 async function abrirDemo() {
-  await toque('Salão');
+  await toque('Profissional & Salão');
   await toque('Ver demonstração', { espera: 9000 });
   for (let i = 0; i < 20; i++) {
     await semantica();
@@ -78,7 +78,7 @@ for (const [item, nome] of [['Clientes', 'clientes'], ['Serviços', 'servicos'],
     if (item === 'Financeiro' && await toque('Gráficos', { exato: true, espera: 4000 })) await foto('graficos');
     await toque('Voltar', { exato: true, espera: 2500 });
     await semantica();
-    if (!(await p.evaluate(() => [...document.querySelectorAll('flt-semantics')].some(e => /Clientes da barbearia/.test(e.getAttribute('aria-label') || e.innerText || ''))))) await toque('Menu', { exato: true });
+    if (!(await p.evaluate(() => [...document.querySelectorAll('flt-semantics')].some(e => /Clientes do salão/.test(e.getAttribute('aria-label') || e.innerText || ''))))) await toque('Menu', { exato: true });
   }
 }
 
