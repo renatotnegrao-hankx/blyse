@@ -451,7 +451,7 @@ class EscolhaPerfilPage extends StatelessWidget {
                     _opcao(context, Perfil.barbearia),
                     _opcao(context, Perfil.barbeiro),
                     const SizedBox(height: 6),
-                    Text('Na dúvida? Quem só quer cortar o cabelo é "Cliente".',
+                    Text('Na dúvida? Quem só quer marcar um horário é "Cliente".',
                         textAlign: TextAlign.center, style: TextStyle(color: textoSuave, fontSize: 12.5)),
                   ]),
                 ),
