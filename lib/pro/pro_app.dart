@@ -65,6 +65,7 @@ class ProGate extends StatelessWidget {
           builder: (context, us) {
             final sair = TextButton.icon(onPressed: sairDaConta, icon: const Icon(Icons.logout), label: const Text('Sair'));
             if (us.hasError) return Carregando(texto: 'Erro ao abrir sua conta.', acao: sair);
+            if (us.hasData && !us.data!.exists) garantirCadastroDaConta(user);
             if (!us.hasData || !us.data!.exists) return Carregando(texto: 'Preparando sua conta...', acao: sair);
             final dados = us.data!.data()!;
             final bid = str(dados['barbeariaId']);

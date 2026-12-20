@@ -103,3 +103,28 @@ String fmtDiaSemana(DateTime d) => const ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'S�
 
 /// Arredonda para centavos.
 double r2(double v) => (v * 100).roundToDouble() / 100;
+
+
+final _cadastroGarantido = <String>{};
+
+/// Conta sem o documento users/{uid} (ex.: criada antes, por outro caminho, ou cadastro interrompido):
+/// cria o cadastro básico de cliente para a entrada não ficar presa em "Preparando sua conta...".
+/// Espera alguns segundos para não atropelar o cadastro que ainda está sendo gravado.
+void garantirCadastroDaConta(User u) {
+  if (!_cadastroGarantido.add(u.uid)) return;
+  Future.delayed(const Duration(seconds: 4), () async {
+    try {
+      final ref = usersRef.doc(u.uid);
+      if ((await ref.get()).exists) return;
+      await ref.set({
+        'nome': (u.displayName ?? '').trim(),
+        'email': (u.email ?? '').toLowerCase(),
+        'telefone': '',
+        'role': 'cliente',
+        'criadoEm': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      _cadastroGarantido.remove(u.uid);
+    }
+  });
+}
