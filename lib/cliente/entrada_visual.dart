@@ -1,5 +1,7 @@
 // Entrada do Blyse no estilo do modelo: abertura magenta com o logo,
 // tela de boas-vindas (Entrar / Criar conta) e o destaque "Cuide de você no Blyse".
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/config.dart';
@@ -117,7 +119,7 @@ class BoasVindasPage extends StatelessWidget {
                         boxShadow: [BoxShadow(color: dourado.withValues(alpha: .22), blurRadius: 28, offset: const Offset(0, 12))],
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Image.asset('assets/entrada/boas_vindas.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter, excludeFromSemantics: true),
+                      child: const FotoCapa(),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -217,7 +219,7 @@ class DestaqueBlyse extends StatelessWidget {
               // a foto entra suavemente a partir do texto
               shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black], stops: [0, .35]).createShader(r),
               blendMode: BlendMode.dstIn,
-              child: Image.asset('assets/entrada/boas_vindas.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter, excludeFromSemantics: true),
+              child: const FotoCapa(inicial: 1),
             ),
           ),
           Padding(
@@ -229,5 +231,63 @@ class DestaqueBlyse extends StatelessWidget {
             ]),
           ),
         ]),
+      );
+}
+
+/// Fotos da capa (modelos geradas com IA, a maioria loiras), trocando suavemente a cada 4 segundos.
+const fotosCapa = [
+  'assets/entrada/capa_1.jpg',
+  'assets/entrada/capa_2.jpg',
+  'assets/entrada/capa_3.jpg',
+  'assets/entrada/capa_4.jpg',
+  'assets/entrada/capa_5.jpg',
+  'assets/entrada/capa_6.jpg',
+];
+
+class FotoCapa extends StatefulWidget {
+  final int inicial;
+  const FotoCapa({super.key, this.inicial = 0});
+  @override
+  State<FotoCapa> createState() => _FotoCapaState();
+}
+
+class _FotoCapaState extends State<FotoCapa> {
+  late int _i = widget.inicial % fotosCapa.length;
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Com "reduzir movimento" ligado, a foto fica parada.
+    _timer?.cancel();
+    if (!MediaQuery.of(context).disableAnimations) {
+      _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+        if (mounted) setState(() => _i = (_i + 1) % fotosCapa.length);
+      });
+    }
+    for (final f in fotosCapa) {
+      precacheImage(AssetImage(f), context);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: const Duration(milliseconds: 700),
+        child: Image.asset(
+          fotosCapa[_i],
+          key: ValueKey(_i),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          width: double.infinity,
+          height: double.infinity,
+          excludeFromSemantics: true,
+          gaplessPlayback: true,
+        ),
       );
 }

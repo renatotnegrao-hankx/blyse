@@ -576,6 +576,11 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
               ),
               const SizedBox(height: 14),
               const DestaqueBlyse(),
+              OrcamentoNoInicio(
+                uid: uid,
+                saloes: [for (final b in conhecidas.take(8)) (id: b.id, nome: b.nome)],
+                servicos: _servPorBid,
+              ),
               AvisosRespostas(uid: uid, todasBarbearias: true),
               const SizedBox(height: 16),
               Row(children: [

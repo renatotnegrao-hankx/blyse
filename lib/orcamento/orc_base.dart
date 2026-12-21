@@ -3,6 +3,7 @@
 // Os preços NUNCA ficam no código: cada salão cadastra os próprios valores. Aqui ficam só os nomes
 // sugeridos (categorias, serviços de exemplo sem preço, opções do simulador) que a profissional edita.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -321,6 +322,31 @@ class SeloStatus extends StatelessWidget {
 
 /// "R$ 180,00" ou "R$ 180,00 a R$ 220,00".
 String faixa(num min, num max) => min == max ? brl(min) : '${brl(min)} a ${brl(max)}';
+
+/// Valor do serviço no orçamento on-line, como o salão ou a profissional configurou
+/// (preço fixo, faixa, tabela por características ou por hora).
+String precoOrcamento(Map<String, dynamic> servico) {
+  final o = mapa(servico['orcamento']);
+  if (o['exigeAvaliacao'] == true) return 'sob avaliação';
+  switch (str(o['tipo'])) {
+    case 'faixa':
+      final mi = toDouble(o['precoMin']), ma = toDouble(o['precoMax']);
+      if (mi <= 0 && ma <= 0) return 'sob avaliação';
+      return faixa(mi, math.max(mi, ma));
+    case 'tempo':
+      final h = toDouble(o['precoHora']);
+      return h > 0 ? '${brl(h)}/hora' : 'sob avaliação';
+    case 'tabela':
+      final regras = listaMapas(o['regras']).where((r) => toDouble(r['preco']) > 0).toList();
+      if (regras.isEmpty) return 'sob avaliação';
+      final mi = regras.map((r) => toDouble(r['preco'])).reduce(math.min);
+      final ma = regras.map((r) => math.max(toDouble(r['preco']), toDouble(r['precoMax']))).reduce(math.max);
+      return faixa(mi, ma);
+    default:
+      final p = toDouble(servico['preco']);
+      return p > 0 ? brl(p) : 'sob avaliação';
+  }
+}
 
 String duracaoTexto(int min) {
   if (min < 60) return '$min min';
