@@ -167,8 +167,13 @@ async function digitar(p, campo, texto) {
 }
 let nFoto = 0;
 async function foto(p, nome) { nFoto++; await espera(1500); await p.screenshot({ path: `${OUT}/${String(nFoto).padStart(2, '0')}-${nome}.png` }); }
+// Boas-vindas (Entrar / Criar conta) aparecem antes da tela de entrar quando não há sessão.
+async function passaBoasVindas(p, botao = 'Entrar') {
+  if (await tem(p, /Bem-vindo ao Blyse!/, 3)) await toque(p, botao, { exato: true, espera: 2000 });
+}
 async function entrar(p, email) {
-  await tem(p, /E-mail|Entrar|cadastro/i, 10);
+  await tem(p, /E-mail|Entrar|cadastro|Bem-vindo/i, 10);
+  await passaBoasVindas(p);
   await digitar(p, 'E-mail', email);
   await digitar(p, 'Senha', 'teste123');
   await toque(p, 'Entrar', { exato: true, ultimo: true, espera: 6000 });
@@ -811,13 +816,12 @@ try {
   confere('Cliente: barra de menus visível já na lista de salões, sem a aba Atendimento', await tem(p, /Horários/) && await tem(p, /Pacotes/) && !(await tem(p, /^Atendimento$/, 1)));
   confere('Cliente: menu tem "Pacotes" (pacotes ativos e créditos)', await tem(p, /^Pacotes$/, 3));
   confere('Cliente: mostra se o salão está "Aberto agora" ou "Fechado agora"', await tem(p, /Aberto agora|Fechado agora/, 4));
-  if (await toque(p, 'Ver salão', { exato: true, espera: 4000 })) {
+  if (await toque(p, 'Salão Teste', { ultimo: true, espera: 4000 })) {
     confere('Cliente: pacotes à venda em destaque com "Comprar (pagar no salão)"', await tem(p, /pacotes à venda/i, 6) && await tem(p, /Comprar \(pagar no salão\)/, 2) && await tem(p, /10 cortes/, 2));
     await foto(p, 'cliente-vitrine-pacotes');
-  } else confere('Cliente: botão Ver salão', false);
+  } else confere('Cliente: cartão do salão abre o salão', false);
   if (await toque(p, 'Agendar', { exato: true, ultimo: true, semRolar: true, espera: 4000 })) {
-    confere('Cliente: agendar com profissionais em cartões e calendário do mês inteiro',
-      await tem(p, /2\. Profissional/, 6) && await tem(p, /3\. Dia/) && await tem(p, /(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro) de \d{4}/));
+    confere('Cliente: agendar começa escolhendo o serviço (passo a passo)', await tem(p, /Escolher serviço/, 6));
     await foto(p, 'cliente-agendar');
   } else confere('Cliente: aba Agendar', false);
   // Lembretes do agendamento: até 3 avisos com antecedência, por celular e/ou e-mail, e e-mail de confirmação
@@ -912,7 +916,10 @@ try {
   await toque(p, 'Sair', { exato: true, ultimo: true, semRolar: true, espera: 4000 });
   await escondeAviso(p); await espera(4000);
   confere('Sair: no site leva à página pública (troca a página, sem voltar para a área logada)', /saiu=1/.test(p.url()), p.url());
-  confere('Sair: sessão encerrada — volta para a tela de entrar com os cartões de perfil', await tem(p, /Escolha como você quer entrar/, 8));
+  confere('Sair: sessão encerrada — volta para as boas-vindas (Entrar / Criar conta)', await tem(p, /Bem-vindo ao Blyse!/, 8));
+  await foto(p, 'boas-vindas');
+  await passaBoasVindas(p);
+  confere('Boas-vindas → Entrar: tela de entrar com os cartões de perfil', await tem(p, /Escolha como você quer entrar/, 8));
   confere('Tela de entrar: cartões Cliente, Estabelecimento e Profissional e botão do Google',
     await tem(p, /^Cliente/, 2) && await tem(p, /^Estabelecimento/, 2) && await tem(p, /^Profissional/, 2) && await tem(p, /Continuar com Google/, 2));
   await toque(p, 'Criar conta', { exato: true, espera: 2500 });
