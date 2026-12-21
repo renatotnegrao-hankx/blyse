@@ -1251,7 +1251,7 @@ class _AgendaDoBarbeiroEmFocoState extends State<_AgendaDoBarbeiroEmFoco> {
         return ValueListenableBuilder<String?>(
           valueListenable: barbeiroEmFoco,
           builder: (context, foco, _) {
-            final p = profs.firstWhere((d) => d.id == foco, orElse: () => profs.first);
+            final p = profs.where((d) => d.id == foco).firstOrNull ?? profs.first;
             final primeiro = str(p.data()['nome']).split(' ').first;
             final hoje = mesmoDia(_dia, DateTime.now());
             return Padding(
