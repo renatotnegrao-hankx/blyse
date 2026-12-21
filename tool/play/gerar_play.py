@@ -76,7 +76,7 @@ def main():
     disponiveis = set(os.listdir(TELAS))
     lista = [
         ('02-inicio.png', 'Seu salão na palma da mão', 'Agenda do dia e equipe em um toque'),
-        ('03-agenda-dia.png', 'Agenda da equipe', 'Horários de cada profissional, sem conflito'),
+        ('05-agenda-mes.png', 'Agenda da equipe', 'Todos os horários do mês em um só lugar'),
         ('04-agenda-semana.png', 'Visão da semana', 'Organize os atendimentos com antecedência'),
         ('09-clientes.png', 'Suas clientes', 'Cadastro, histórico e contato rápido'),
         ('10-servicos.png', 'Serviços e preços', 'Duração, valores e materiais usados'),
