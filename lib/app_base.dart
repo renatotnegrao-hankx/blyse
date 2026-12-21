@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 
 import 'core/config.dart';
+import 'core/tablet.dart';
 import 'barbeiro/barbeiro_hub.dart' show carregarPrefBarbeiro;
 import 'core/perfil.dart' show carregarTema, navegadorRaiz;
 
@@ -55,13 +56,15 @@ Future<void> iniciarApp({required FirebaseOptions firebase, required String titu
     // Fonte 10% menor que o padrão do aparelho, para caber melhor na tela.
     builder: (context, child) {
       final mq = MediaQuery.of(context);
-      return MediaQuery(
+      final app = MediaQuery(
         data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * 0.9)),
         // Ao trocar claro/escuro, remonta as telas para todas pegarem as cores novas.
         child: KeyedSubtree(key: ValueKey('tema_${temaEscuro.value}_${versaoCores.value}'), child: RaizConfig(child: child ?? const SizedBox())),
       );
+      return LayoutTablet(child: app);
     },
     home: home,
   ),
   ));
 }
+

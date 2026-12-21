@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../admin/clientes_page.dart';
+import '../core/tablet.dart' show aparelhoMovel;
 import '../admin/config_page.dart';
 import '../admin/equipe_page.dart';
 import '../admin/estoque_page.dart';
@@ -567,8 +568,8 @@ class _ProShellState extends State<ProShell> {
     _secaoSalva = _secao;
     final cfg = ConfigScope.of(context);
     final tela = MediaQuery.sizeOf(context);
-    // Computador (>= 1000) ou tablet (lado menor >= 600): menu lateral; celular: menu de baixo.
-    if (tela.width >= 1000 || (tela.shortestSide >= 600 && tela.width >= 700)) return _desktop(cfg);
+    // Computador (>= 1000): menu lateral. Celular e tablet usam o mesmo layout, com o menu de baixo.
+    if (!aparelhoMovel && tela.width >= 1000) return _desktop(cfg);
     // Abre no Início; a Agenda fica no botão ao lado.
     final paginas = [
       InicioProPage(assinatura: _assinatura, irPara: _ir),
