@@ -33,7 +33,7 @@ section{padding:88px 0}
 .centro{text-align:center}.centro .sub{margin-left:auto;margin-right:auto}
 header{position:sticky;top:0;z-index:50;background:rgba(247,247,249,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--linha)}
 .nav{display:flex;align-items:center;gap:22px;height:76px}
-.nav .logo img{height:40px;width:auto}
+.nav .logo img{height:60px;width:auto}
 .nav nav{display:flex;gap:24px;font-size:14.5px;color:var(--medio);font-weight:600;margin-left:auto}
 .nav nav a:hover{color:var(--mag)}
 .nav .btn{padding:10px 18px;font-size:14px}
@@ -93,9 +93,19 @@ details p{color:var(--medio);margin-top:10px}
 .chamada .btn-linha{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
 footer{padding:36px 0 48px;color:var(--suave);font-size:14px}
 footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-footer img{height:28px}
+footer img{height:42px}
 footer nav{margin-left:auto;display:flex;gap:18px}
 footer a:hover{color:var(--mag)}
+
+/* galeria de telas reais */
+.galeria-pc{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:28px}
+.galeria-pc figure,.galeria-cel figure{margin:0}
+.galeria-pc img{border-radius:16px;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;box-shadow:0 14px 36px rgba(118,0,63,.14);border:1px solid #f0e2ea}
+.galeria-cel{display:flex;gap:16px;overflow-x:auto;padding:6px 2px 14px;margin-top:22px;scroll-snap-type:x mandatory}
+.galeria-cel figure{flex:0 0 200px;scroll-snap-align:start}
+.galeria-cel img{border-radius:24px;width:200px;aspect-ratio:9/19.5;object-fit:cover;object-position:top;box-shadow:0 12px 30px rgba(118,0,63,.14);border:1px solid #f0e2ea}
+figcaption{font-size:13.5px;color:var(--suave);text-align:center;margin-top:8px;font-weight:600}
+@media(max-width:760px){.galeria-pc{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -104,6 +114,7 @@ footer a:hover{color:var(--mag)}
     <a class="logo" href="./"><img src="logo-escuro.png" alt="Blyse"></a>
     <nav aria-label="Seções">
       <a href="#funcionalidades">Funcionalidades</a>
+      <a href="#telas">Telas</a>
       <a href="#perfis">Para quem</a>
       <a href="#planos">Planos</a>
       <a href="#duvidas">Dúvidas</a>
@@ -154,7 +165,33 @@ footer a:hover{color:var(--mag)}
   </div>
 </section>
 
-<section class="alt" id="perfis">
+<section class="alt" id="telas">
+  <div class="wrap">
+    <div class="centro">
+      <span class="rotulo">Telas do app</span>
+      <h2>Veja o Blyse por dentro</h2>
+      <p class="sub">Telas reais do sistema, com o salão de demonstração (dados fictícios). No computador e no celular, com os mesmos dados.</p>
+    </div>
+    <div class="galeria-pc">
+      <figure><img src="img/telas/pc-financeiro.jpg" alt="Financeiro no computador — tela real do Blyse" loading="lazy"><figcaption>Financeiro no computador</figcaption></figure>
+      <figure><img src="img/telas/pc-graficos.jpg" alt="Gráficos e projeção do saldo — tela real do Blyse" loading="lazy"><figcaption>Gráficos e projeção do saldo</figcaption></figure>
+      <figure><img src="img/telas/pc-calendario.jpg" alt="Calendário financeiro — tela real do Blyse" loading="lazy"><figcaption>Calendário financeiro</figcaption></figure>
+      <figure><img src="img/telas/pc-contas-pagar.jpg" alt="Contas a pagar e comissões — tela real do Blyse" loading="lazy"><figcaption>Contas a pagar e comissões</figcaption></figure>
+    </div>
+    <div class="galeria-cel">
+      <figure><img src="img/telas/inicio.jpg" alt="Início do salão no celular — tela real do Blyse" loading="lazy"><figcaption>Início do salão</figcaption></figure>
+      <figure><img src="img/telas/menu.jpg" alt="Menu do salão no celular — tela real do Blyse" loading="lazy"><figcaption>Menu do salão</figcaption></figure>
+      <figure><img src="img/telas/clientes.jpg" alt="Clientes no celular — tela real do Blyse" loading="lazy"><figcaption>Clientes</figcaption></figure>
+      <figure><img src="img/telas/servicos.jpg" alt="Serviços e preços no celular — tela real do Blyse" loading="lazy"><figcaption>Serviços e preços</figcaption></figure>
+      <figure><img src="img/telas/produtos.jpg" alt="Produtos e estoque no celular — tela real do Blyse" loading="lazy"><figcaption>Produtos e estoque</figcaption></figure>
+      <figure><img src="img/telas/financeiro.jpg" alt="Financeiro no celular — tela real do Blyse" loading="lazy"><figcaption>Financeiro</figcaption></figure>
+      <figure><img src="img/telas/calendario.jpg" alt="Calendário financeiro no celular — tela real do Blyse" loading="lazy"><figcaption>Calendário financeiro</figcaption></figure>
+      <figure><img src="img/telas/contas-pagar.jpg" alt="Contas a pagar no celular — tela real do Blyse" loading="lazy"><figcaption>Contas a pagar</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="perfis">
   <div class="wrap">
     <div class="centro">
       <span class="rotulo">Para quem</span>
@@ -169,7 +206,7 @@ footer a:hover{color:var(--mag)}
   </div>
 </section>
 
-<section id="planos">
+<section class="alt" id="planos">
   <div class="wrap">
     <div class="centro">
       <span class="rotulo">Planos</span>
@@ -184,7 +221,7 @@ footer a:hover{color:var(--mag)}
   </div>
 </section>
 
-<section class="alt" id="duvidas">
+<section id="duvidas">
   <div class="wrap">
     <div class="centro"><span class="rotulo">Dúvidas</span><h2>Perguntas frequentes</h2></div>
     <div class="faq">
