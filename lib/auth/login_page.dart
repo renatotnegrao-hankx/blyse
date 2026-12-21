@@ -130,7 +130,9 @@ class _LoginPageState extends State<LoginPage> {
         if (widget.unificado) perfilPedidoNoLogin = _perfilDoTipo;
         await auth.signInWithEmailAndPassword(email: _email.text.trim(), password: _senha.text);
         if (widget.unificado && _perfilDoTipo != null) await salvarPerfilDaConta(_perfilDoTipo!);
-        if (widget.podeTrocarPerfil) await _abrirPerfilDaConta();
+        // Na tela de entrar da cliente (link do salão ou "Trocar perfil → Cliente") ela continua cliente,
+        // mesmo que o e-mail também tenha salão; nas outras telas abre o perfil gravado na conta.
+        if (widget.podeTrocarPerfil && widget.pro) await _abrirPerfilDaConta();
         return;
       }
       final UserCredential cred;
@@ -230,7 +232,7 @@ class _LoginPageState extends State<LoginPage> {
         if (escolhido != null) await salvarPerfilDaConta(escolhido);
       } else if (widget.unificado && _perfilDoTipo != null) {
         await salvarPerfilDaConta(_perfilDoTipo!);
-      } else if (widget.podeTrocarPerfil) {
+      } else if (widget.podeTrocarPerfil && widget.pro) {
         await _abrirPerfilDaConta();
       }
     } on FirebaseAuthException catch (e) {

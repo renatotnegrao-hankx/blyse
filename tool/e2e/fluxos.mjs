@@ -534,6 +534,11 @@ try {
   await espera(1500);
   await fecharOsUI(p, 3010);
   const vem = (await B.doc('BT/pacotes_vendidos/VEMAIL').get()).data();
+  { // diagnóstico: como ficou a comanda e o que havia na tela
+    const osem = (await B.doc('BT/comandas/OSEM').get()).data() || {};
+    console.log('DIAG OSEM', JSON.stringify({ status: osem.status, total: osem.total, itens: osem.itens }));
+    console.log('DIAG TELA', JSON.stringify((await rotulos(p)).slice(0, 6)));
+  }
   const lem = (await B.doc('BT/lancamentos/os_OSEM').get()).data() || {};
   confere('Pacote: crédito achado pelo e-mail do cadastro é usado ao fechar (não cobra)', vem.itens[0].usados === 1 && lem.valor === 0, JSON.stringify({ usados: vem.itens[0].usados, valor: lem.valor }));
   confere('Pacote: uso pelo e-mail fica no histórico do pacote', (await B.doc('BT/pacote_movs/os_OSEM_1').get()).exists);
@@ -556,7 +561,7 @@ try {
   // cliente pede o pacote pelo app
   const pc = await abrir('cliente');
   await entrar(pc, 'cliente@teste.com');
-  await toque(pc, 'Salão Teste', { espera: 4000 });
+  await toque(pc, 'Salão Teste', { ultimo: true, espera: 4000 }); // o cartão do salão (os serviços em destaque também citam o salão)
   if (await toque(pc, 'Comprar (pagar no salão)', { espera: 2000 })) {
     await toque(pc, 'Comprar', { exato: true, ultimo: true, espera: 3000 });
   }
