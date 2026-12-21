@@ -61,6 +61,30 @@ Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
 - **WhatsApp + atendente com IA**: criar o app **Blyse** na Meta, colocar o ID em `functions/whatsapp.js` e
   `site/whatsapp.html` (`APP_ID`) e rodar `tool/whatsapp/configurar.sh`.
 
+## Orçamento Inteligente + Simulador Visual de Cabelo
+
+Menu **Orçamento inteligente** (salão) — abas: Orçamentos (indicadores, filtros, aprovar/recusar, nova versão,
+converter em agendamento), Serviços e preços (categoria, foto, tipo de cobrança, tabela por características editável
+em grade, adicionais, compatíveis/incompatíveis, avaliação, on-line, agendável), Simulador visual, Adicionais,
+Modelos, Configurações e Histórico de preços. A profissional vê os orçamentos pelo atalho **Orçamentos**.
+
+Cliente: botão **FAÇA SEU ORÇAMENTO** no início do salão (aparece só depois que o salão ativa em Configurações) →
+profissional/modelo → serviços → simulador → histórico químico → fotos → resultado desejado → revisão → cálculo.
+Resultado: fechado × estimado, agendar (na agenda de sempre; avaliação quando precisa), PDF e WhatsApp.
+
+- **Preço calculado só no servidor** (`functions/orcamento_motor.js`, callables `orc*`): o app nunca envia valores e as
+  regras do banco não deixam ninguém gravar orçamento pelo app. Regra mais específica vence; empate com valores
+  diferentes ou combinação sem regra = "precisa de avaliação" (nunca escolhe em silêncio).
+- Cada orçamento guarda o retrato dos valores; nova versão preserva a anterior; vencido pede reconfirmação.
+- Toda alteração de preço de serviço/adicional fica em `orc_historico` (anterior, novo, data, responsável, motivo).
+- Fotos da cliente ficam em `orcamentos/{id}/fotos` e só ela e a equipe do salão leem.
+- **Nada de preço no código**: serviços, adicionais e modelos sugeridos entram desativados e sem valor.
+- As imagens iniciais do simulador são **ilustrações** (`assets/orc`, geradas por `tool/orc/ilustracoes.py`);
+  a profissional troca por fotos reais no painel.
+- Testes: `node --test functions/test/*.test.js` (motor) e `tool/regras/teste.mjs` (regras) — rodam no CI.
+- Limite conhecido: o pagamento antecipado pelo app (Mercado Pago, ainda não configurado) cobra o preço do serviço
+  principal, não o total do orçamento.
+
 ## Perfis
 A tela de entrada tem **Cliente** e **Profissional & Salão**. No cadastro, quem entra por Profissional & Salão
 escolhe **Tenho um salão** ou **Sou profissional**. O perfil escolhido fica salvo na conta (`users/{uid}.perfil`)
