@@ -618,7 +618,6 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
                   padding: const EdgeInsets.only(top: 14),
                   child: Text('Seus salões ainda não têm serviços de $_grupo.', style: TextStyle(color: textoSuave)),
                 ),
-              _ultimos(ultimos, porId, favoritas),
               if (saloes.isNotEmpty) ...[
                 titulo(saloes.length == 1 ? 'Meu salão' : 'Meus salões'),
                 for (final b in saloes)
@@ -664,7 +663,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
               style: TextStyle(color: textoSuave)),
         ),
       if (conhecidas.isEmpty) _adicionarSalao(destaque: true),
-      if (!agendar) _ultimos(ultimos, porId, favoritas),
+      _ultimos(ultimos, porId, favoritas),
       if (favs.isNotEmpty) ...[
         const Secao('⭐ Meus salões'),
         for (final b in favs) _item(b, true),
@@ -730,6 +729,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
                 key: ValueKey(ids.join(',')),
                 uid: auth.currentUser!.uid,
                 embutido: true,
+                limite: 5,
                 barbearias: {for (final id in ids) id: porId[id]?.nome ?? ''},
               ),
             3 => _chats(ids, porId),
@@ -1699,7 +1699,9 @@ class HistoricoClientePage extends StatefulWidget {
   final String uid;
   final Map<String, String> barbearias; // id → nome
   final bool embutido; // dentro da aba "Horários" (sem barra de título própria)
-  const HistoricoClientePage({super.key, required this.uid, required this.barbearias, this.embutido = false});
+  /// Mostra só os N agendamentos mais recentes, com o atalho para o histórico completo.
+  final int? limite;
+  const HistoricoClientePage({super.key, required this.uid, required this.barbearias, this.embutido = false, this.limite});
   @override
   State<HistoricoClientePage> createState() => _HistoricoClientePageState();
 }
@@ -1754,6 +1756,23 @@ class _HistoricoClientePageState extends State<HistoricoClientePage> {
             );
           }
 
+          final limite = widget.limite;
+          if (limite != null) {
+            final recentes = todos.take(limite).toList();
+            return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+              Secao(recentes.length == 1 ? 'Último agendamento' : 'Últimos ${recentes.length} agendamentos'),
+              for (final e in recentes) linha(e),
+              if (todos.length > recentes.length)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HistoricoClientePage(uid: uid, barbearias: barbearias))),
+                    icon: const Icon(Icons.history),
+                    label: Text('Ver histórico completo (${todos.length})'),
+                  ),
+                ),
+            ]);
+          }
           return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
             Secao('Próximos (${futuros.length})'),
             if (futuros.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('Nenhum horário marcado.')),

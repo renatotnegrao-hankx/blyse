@@ -957,7 +957,7 @@ try {
   await db.doc('barbearias/BT').update({ mpConectado: false, pagamentoApp: 'desligado' });
 } catch (e) { confere('Fluxo de pagamento sem erros', false, e.stack); }
 
-// ================= INÍCIO DO CLIENTE: "Meus agendamentos" com a situação real =================
+// ================= ABA AGENDAR DO CLIENTE: "Meus agendamentos" com a situação real =================
 try {
   await ag('BT', 'CONC', 'P2', 'Diego', dia(2, 14), 'João Cliente', uCli, { servicoNome: 'Hidratação Concluída', status: 'concluido' });
   await ag('BT', 'VIVO', 'P2', 'Diego', dia(3, 16), 'João Cliente', uCli, { servicoNome: 'Platinado Marcado' });
@@ -970,12 +970,13 @@ try {
   await entrar(p, 'cliente@teste.com');
   await espera(5000);
   await toque(p, 'Ok', { exato: true, semRolar: true, espera: 1500 });
+  await toque(p, 'Agendar', { exato: true, semRolar: true, espera: 2500 }); // "Meus agendamentos" fica na aba Agendar
   await rolarTopo(p);
-  confere('Cliente (Início): horário esperando a profissional aparece como "aguardando confirmação"', await tem(p, /Platinado Marcado[\s\S]*Status: aguardando confirmação/, 10));
-  confere('Cliente (Início): horário aceito aparece como "confirmado"', await tem(p, /Luzes Aceitas[\s\S]*Status: confirmado/, 4));
-  confere('Cliente (Início): horário concluído sai de Próximos', !(await tem(p, /Hidratação Concluída[\s\S]*Status: (aguardando|confirmado)/, 2)));
-  confere('Cliente (Início): horário que ele cancelou some', !(await tem(p, /Sobrancelha Cancelada/, 2)));
-  confere('Cliente (Início): Anteriores mostra só os 2 últimos concluídos', await tem(p, /Corte Recente/, 4) && !(await tem(p, /Barba Antiga/, 2)));
+  confere('Cliente (Agendar): horário esperando a profissional aparece como "aguardando confirmação"', await tem(p, /Platinado Marcado[\s\S]*Status: aguardando confirmação/, 10));
+  confere('Cliente (Agendar): horário aceito aparece como "confirmado"', await tem(p, /Luzes Aceitas[\s\S]*Status: confirmado/, 4));
+  confere('Cliente (Agendar): horário concluído sai de Próximos', !(await tem(p, /Hidratação Concluída[\s\S]*Status: (aguardando|confirmado)/, 2)));
+  confere('Cliente (Agendar): horário que ele cancelou some', !(await tem(p, /Sobrancelha Cancelada/, 2)));
+  confere('Cliente (Agendar): Anteriores mostra só os 2 últimos concluídos', await tem(p, /Corte Recente/, 4) && !(await tem(p, /Barba Antiga/, 2)));
   await foto(p, 'cliente-inicio-meus-agendamentos');
   await p.close();
 } catch (e) { confere('Início do cliente sem erros', false, e.stack); }
