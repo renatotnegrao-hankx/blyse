@@ -79,7 +79,7 @@ Resultado: fechado × estimado, agendar (na agenda de sempre; avaliação quando
 - Toda alteração de preço de serviço/adicional fica em `orc_historico` (anterior, novo, data, responsável, motivo).
 - Fotos da cliente ficam em `orcamentos/{id}/fotos` e só ela e a equipe do salão leem.
 - **Nada de preço no código**: serviços, adicionais e modelos sugeridos entram desativados e sem valor.
-- As imagens iniciais do simulador são **ilustrações** (`assets/orc`, geradas por `tool/orc/ilustracoes.py`);
+- As imagens iniciais do simulador são **fotos de modelos geradas com IA** (`assets/orc`, recortadas da folha-catálogo por `tool/fotos/recortar.py`); a foto das boas-vindas fica em `assets/entrada/boas_vindas.jpg`;
   a profissional troca por fotos reais no painel.
 - Testes: `node --test functions/test/*.test.js` (motor) e `tool/regras/teste.mjs` (regras) — rodam no CI.
 - Limite conhecido: o pagamento antecipado pelo app (Mercado Pago, ainda não configurado) cobra o preço do serviço

@@ -141,7 +141,7 @@ class Carac {
   String nomeDe(String id) => opcoes.firstWhere((o) => o.id == id, orElse: () => OpcaoCarac(id, id, '')).nome;
 }
 
-/// Biblioteca padrão (ilustrações em assets/orc). A profissional troca por fotos reais no painel.
+/// Biblioteca padrão (fotos de modelos geradas com IA, em assets/orc). A profissional pode trocar por fotos do salão no painel.
 const caracteristicasPadrao = <Carac>[
   Carac('comprimento', 'Comprimento', 'Compare com a altura em que o cabelo termina.', [
     OpcaoCarac('muito_curto', 'Muito curto', 'Acima das orelhas ou estilo pixie.'),
@@ -225,7 +225,7 @@ class ImagemOpcao extends StatelessWidget {
     if (b != null && b.isNotEmpty) {
       img = Image.memory(b, fit: BoxFit.cover, gaplessPlayback: true);
     } else if (temIlustracao(chave, opcao.id)) {
-      img = Image.asset('assets/orc/${chave}_${opcao.id}.png', fit: BoxFit.cover);
+      img = Image.asset('assets/orc/${chave}_${opcao.id}.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter);
     } else {
       img = Container(
         color: superficie2,

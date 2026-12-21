@@ -908,8 +908,8 @@ class _Simulador extends StatelessWidget {
 
         return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 40), children: [
           _largura(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Estas são as opções que a cliente vê no Simulador Visual de Cabelo. As imagens iniciais são ilustrações: '
-                'troque por fotos reais do seu salão (mesmo enquadramento e luz ajudam a cliente a comparar).', style: TextStyle(color: textoSuave)),
+            Text('Estas são as opções que a cliente vê no Simulador Visual de Cabelo. As imagens iniciais são fotos de modelos criadas com IA: '
+                'se quiser, troque por fotos reais do seu salão (mesmo enquadramento e luz ajudam a cliente a comparar).', style: TextStyle(color: textoSuave)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               FilledButton.icon(

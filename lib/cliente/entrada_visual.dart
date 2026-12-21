@@ -108,7 +108,18 @@ class BoasVindasPage extends StatelessWidget {
                   Text('Agende seus serviços de beleza, estética e bem-estar de forma rápida e segura.',
                       textAlign: TextAlign.center, style: TextStyle(fontSize: 15.5, height: 1.4, color: textoMedio)),
                   const SizedBox(height: 14),
-                  Image.asset('assets/entrada/boas_vindas.png', height: ilustracao, fit: BoxFit.contain, excludeFromSemantics: true),
+                  Center(
+                    child: Container(
+                      height: ilustracao,
+                      width: ilustracao * .8,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(ilustracao * .5),
+                        boxShadow: [BoxShadow(color: dourado.withValues(alpha: .22), blurRadius: 28, offset: const Offset(0, 12))],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Image.asset('assets/entrada/boas_vindas.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter, excludeFromSemantics: true),
+                    ),
+                  ),
                   const SizedBox(height: 18),
                   FilledButton(
                     style: FilledButton.styleFrom(
@@ -198,13 +209,19 @@ class DestaqueBlyse extends StatelessWidget {
         ),
         child: Stack(children: [
           Positioned(
-            right: -34,
-            bottom: -8,
+            right: 0,
+            bottom: 0,
             top: 0,
-            child: Image.asset('assets/entrada/boas_vindas.png', fit: BoxFit.cover, width: 200, excludeFromSemantics: true),
+            width: 150,
+            child: ShaderMask(
+              // a foto entra suavemente a partir do texto
+              shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black], stops: [0, .35]).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: Image.asset('assets/entrada/boas_vindas.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter, excludeFromSemantics: true),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 150, 14),
+            padding: const EdgeInsets.fromLTRB(18, 18, 140, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text('Cuide de você\nno Blyse', style: TextStyle(fontSize: 21, height: 1.12, fontWeight: FontWeight.w900, color: dourado)),
               const SizedBox(height: 6),
