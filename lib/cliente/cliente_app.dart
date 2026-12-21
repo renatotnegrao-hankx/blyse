@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:table_calendar/table_calendar.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../auth/login_page.dart';
 import '../chat/chat_pages.dart';
@@ -22,6 +22,7 @@ import '../core/perfil.dart' show BotaoTema, BotaoTrocarPerfilDestaque, ItemTema
 import '../core/seletor_horario.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
+import 'cliente_visual.dart';
 
 /// Marca o salão como favorita (ou tira dos favoritos) e avisa o salão
 /// (ela passa a ver o cliente em "Clientes").
@@ -645,7 +646,7 @@ class _ClienteShellState extends State<ClienteShell> {
     final cfg = ConfigScope.of(context);
     final nome = str(widget.dados['nome']);
     final paginas = <Widget>[
-      _Inicio(
+      InicioSalaoCliente(
         irPara: (i) => setState(() => _aba = i),
         agendarServico: (id) => setState(() {
           _pre = {'servicoId': id, 'profissionalId': _pre?['profissionalId']};
@@ -653,8 +654,12 @@ class _ClienteShellState extends State<ClienteShell> {
         }),
         uid: widget.uid,
         nome: nome,
+        dados: widget.dados,
       ),
-      _Agendar(key: ValueKey('ag${_pre?['servicoId']}'), uid: widget.uid, dados: widget.dados, pre: _pre, aoConcluir: () => setState(() => _aba = 2)),
+      _Agendar(key: ValueKey('ag${_pre?['servicoId']}'), uid: widget.uid, dados: widget.dados, pre: _pre, aoConcluir: () => setState(() {
+        _pre = null;
+        _aba = 2;
+      })),
       _MeusHorarios(uid: widget.uid),
       ChatPage(clienteUid: widget.uid, titulo: cfg.nome, souAdmin: false, clienteNome: nome, comAppBar: false),
       ListView(padding: const EdgeInsets.fromLTRB(12, 8, 12, 24), children: [
@@ -671,78 +676,11 @@ class _ClienteShellState extends State<ClienteShell> {
           const SizedBox(width: 10),
           Expanded(child: Text(_aba == 0 ? cfg.nome : titulos[_aba], overflow: TextOverflow.ellipsis)),
         ]),
-        actions: [
-          Builder(builder: (context) {
-            final fav = ((widget.dados['favoritas'] as List?) ?? const []).contains(cfg.id);
-            return IconButton(
-              tooltip: fav ? 'Tirar dos favoritos' : 'Favoritar',
-              icon: Icon(fav ? Icons.star : Icons.star_border, color: fav ? const Color(0xFFF2B01E) : Colors.white),
-              onPressed: () => favoritar(cfg.id, widget.dados, !fav),
-            );
-          }),
-        ],
+
       ),
       body: paginas[_aba],
       bottomNavigationBar: BarraCliente(aba: _aba, aoTocar: (i) => setState(() => _aba = i)),
     );
-  }
-}
-
-class _Inicio extends StatelessWidget {
-  final ValueChanged<int> irPara;
-  final ValueChanged<String> agendarServico;
-  final String uid;
-  final String nome;
-  const _Inicio({required this.irPara, required this.agendarServico, required this.uid, required this.nome});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-      const CapaPerfil(),
-      AvisosRespostas(uid: uid),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          FilledButton.icon(onPressed: () => irPara(1), icon: const Icon(Icons.calendar_month), label: const Text('Agendar horário')),
-          BotaoOrcamento(uid: uid),
-        ]),
-      ),
-      VitrinePacotes(uid: uid, nome: nome),
-      const Secao('Serviços e preços — toque para agendar'),
-      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        // créditos de pacote do cliente: o serviço aparece com o preço normal e o aviso de que o pacote cobre
-        stream: PacotesService.vendas.where('clienteUid', isEqualTo: uid).snapshots(),
-        builder: (c, sv) {
-          final creditos = <String, int>{};
-          for (final v in sv.data?.docs ?? <Doc>[]) {
-            if (!PacotesService.utilizavel(v.data())) continue;
-            for (final it in PacotesService.itensDe(v.data())) {
-              final k = str(it['servicoId']);
-              creditos[k] = (creditos[k] ?? 0) + toInt(it['qtd']) - toInt(it['usados']);
-            }
-          }
-          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: col('servicos').orderBy('nome').snapshots(),
-        builder: (c, s) => Column(children: [
-          // serviço com preço R$ 0 não aparece para o cliente (evita agendar sem pagar)
-          for (final d in (s.data?.docs ?? <Doc>[]).where((d) => d.data()['ativo'] != false && d.data()['agendavel'] != false && toDouble(d.data()['preco']) > 0))
-            ListTile(
-              leading: const Icon(Icons.content_cut),
-              title: Text(str(d.data()['nome'])),
-              subtitle: Text((creditos[d.id] ?? 0) > 0
-                  ? '${toInt(d.data()['duracaoMin'])} min · coberto pelo seu pacote (${creditos[d.id]} crédito(s))'
-                  : '${toInt(d.data()['duracaoMin'])} min · toque para agendar'),
-              trailing: FilledButton.tonal(
-                onPressed: () => agendarServico(d.id),
-                child: Text(brl(toDouble(d.data()['preco'])), style: const TextStyle(fontWeight: FontWeight.w800)),
-              ),
-              onTap: () => agendarServico(d.id),
-            ),
-        ]),
-      );
-        },
-      ),
-    ]);
   }
 }
 
@@ -763,6 +701,9 @@ class _AgendarState extends State<_Agendar> {
   DateTime? _hora;
   bool _salvando = false;
   Doc? _pacote; // pacote que o cliente quer comprar junto (paga no salão)
+  int _passo = 0; // 0 serviço · 1 profissional · 2 data e horário · 3 resumo · 4 confirmado
+  Map<String, dynamic>? _feito; // resumo do agendamento confirmado
+  int _qtdProfs = 0;
 
   late final Future<List<List<Doc>>> _dados = Future.wait([
     col('servicos').orderBy('nome').get().then((s) => s.docs.where((d) => d.data()['ativo'] != false && d.data()['agendavel'] != false && toDouble(d.data()['preco']) > 0).toList()),
@@ -788,19 +729,15 @@ class _AgendarState extends State<_Agendar> {
         }
         // só uma profissional: já deixa marcado
         if (_prof == null && l[1].length == 1) _prof = l[1].first;
+        _qtdProfs = l[1].length;
+        // veio de um serviço tocado no Início: pula para a próxima etapa
+        if (_servico != null) _passo = _prof != null ? 2 : 1;
       });
     });
   }
 
   Future<void> _confirmar() async {
     if (_servico == null || _prof == null || _hora == null) return;
-    final ok = await confirmar(
-      context,
-      '${_servico!.data()['nome']} com ${_prof!.data()['nome']}\n${fmtData(_hora!)} às ${fmtHora(_hora!)}\n'
-      '${_pacote == null ? 'Valor: ${brl(toDouble(_servico!.data()['preco']))}' : 'Pacote "${_pacote!.data()['nome']}": ${brl(toDouble(_pacote!.data()['preco']))}, pago no salão. '
-          'Este atendimento já usa 1 crédito do pacote.'}',
-    );
-    if (!ok || !mounted) return;
     final cfgB = ConfigScope.of(context);
     final nomeBarbearia = cfgB.nome;
     setState(() => _salvando = true);
@@ -848,10 +785,14 @@ class _AgendarState extends State<_Agendar> {
       } catch (_) {}
       if (!mounted) return;
       final comPacote = _pacote != null;
-      setState(() {
-        _hora = null;
-        _pacote = null;
-      });
+      final feito = {
+        'servico': str(_servico!.data()['nome']),
+        'profissional': str(_prof!.data()['nome']),
+        'hora': _hora!,
+        'valor': toDouble(_servico!.data()['preco']),
+        'salao': nomeBarbearia,
+        'endereco': cfgB.endereco,
+      };
       if (comPacote) {
         aviso(context, 'Horário agendado! Pague o pacote no salão: os créditos aparecem aqui assim que ela confirmar.');
       } else if (cfgB.recebePeloApp) {
@@ -872,9 +813,15 @@ class _AgendarState extends State<_Agendar> {
         );
         if (pagar == true && mounted) await pagarAgendamento(context, agId);
       } else {
-        aviso(context, 'Horário agendado!');
       }
-      widget.aoConcluir();
+      if (mounted) {
+        setState(() {
+          _feito = feito;
+          _passo = 4;
+          _hora = null;
+          _pacote = null;
+        });
+      }
     } catch (e) {
       if (mounted) aviso(context, 'Não foi possível agendar: $e');
     } finally {
@@ -899,112 +846,286 @@ class _AgendarState extends State<_Agendar> {
     }
   }
 
-  /// Profissionais em cartões com foto grande, quantos couberem por linha.
-  Widget _barbeiros(List<Doc> profs, AppConfig cfg) => LayoutBuilder(builder: (context, cx) {
-        final porLinha = (cx.maxWidth / 128).floor().clamp(3, 6);
-        final w = (cx.maxWidth - 10 * (porLinha - 1)) / porLinha;
-        final raio = (w * 0.30).clamp(26.0, 46.0);
-        return Wrap(spacing: 10, runSpacing: 10, children: [
-          for (final p in profs)
-            SizedBox(
-              width: w,
-              child: Builder(builder: (context) {
-                final sel = _prof?.id == p.id;
-                final cor = azulMarinho;
-                return Material(
-                  color: sel ? cor.withAlpha(26) : superficie,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: sel ? cor : linhaCor, width: sel ? 2 : 1),
+  static const _meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  static const _semana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+
+  /// Título com voltar (estilo das telas do agendamento).
+  Widget _topo(String titulo, {bool voltar = true}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(children: [
+          if (voltar)
+            IconButton(
+              tooltip: 'Voltar',
+              icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+              onPressed: () => setState(() => _passo = (_passo == 2 && _qtdProfs <= 1) ? 0 : _passo - 1),
+            )
+          else
+            const SizedBox(width: 12),
+          Expanded(child: Text(titulo, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: textoApp))),
+        ]),
+      );
+
+  Widget _cartao(List<Widget> filhos) => Container(
+        decoration: BoxDecoration(
+          color: superficie,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: const [BoxShadow(color: Color(0x1476003F), blurRadius: 18, offset: Offset(0, 6))],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos),
+      );
+
+  Widget _botao(String t, VoidCallback? f) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: FilledButton(onPressed: f, child: Text(t)),
+      );
+
+  /// Faixa da semana (Seg..Dom) com setas, como no calendário do Blyse.
+  Widget _semanaDias(AppConfig cfg) {
+    final hoje = inicioDia(DateTime.now());
+    final limite = hoje.add(const Duration(days: 60));
+    final seg = DateTime(_dia.year, _dia.month, _dia.day - (_dia.weekday - 1));
+    final dias = [for (var i = 0; i < 7; i++) DateTime(seg.year, seg.month, seg.day + i)];
+    void mover(int sem) {
+      final alvo = DateTime(seg.year, seg.month, seg.day + 7 * sem);
+      for (var i = 0; i < 7; i++) {
+        final d = DateTime(alvo.year, alvo.month, alvo.day + i);
+        if (!d.isBefore(hoje) && !d.isAfter(limite) && _atende(d, cfg)) {
+          setState(() {
+            _dia = d;
+            _hora = null;
+          });
+          return;
+        }
+      }
+      aviso(context, 'Sem horários nessa semana.');
+    }
+
+    return Column(children: [
+      Row(children: [
+        IconButton(tooltip: 'Semana anterior', icon: const Icon(Icons.chevron_left), onPressed: seg.isAfter(hoje) ? () => mover(-1) : null),
+        Expanded(
+          child: Text('${_meses[_dia.month - 1]} ${_dia.year}',
+              textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: textoApp)),
+        ),
+        IconButton(tooltip: 'Próxima semana', icon: const Icon(Icons.chevron_right), onPressed: dias.last.isBefore(limite) ? () => mover(1) : null),
+      ]),
+      const SizedBox(height: 6),
+      Row(children: [
+        for (final d in dias)
+          Expanded(
+            child: Builder(builder: (context) {
+              final ok = !d.isBefore(hoje) && !d.isAfter(limite) && _atende(d, cfg);
+              final sel = mesmoDia(d, _dia);
+              return Semantics(
+                button: true,
+                selected: sel,
+                enabled: ok,
+                label: '${_semana[d.weekday - 1]} ${d.day}',
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: ok
+                      ? () => setState(() {
+                            _dia = d;
+                            _hora = null;
+                          })
+                      : null,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(color: sel ? dourado : Colors.transparent, borderRadius: BorderRadius.circular(14)),
+                    child: Column(children: [
+                      Text(_semana[d.weekday - 1], style: TextStyle(fontSize: 12, color: sel ? corSobreAcao : textoSuave, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Text('${d.day}',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: sel ? corSobreAcao : (ok ? textoApp : textoSuave.withAlpha(90)),
+                          )),
+                    ]),
                   ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => setState(() {
-                      _prof = p;
-                      _hora = null;
-                      _ajustarDia(cfg);
-                    }),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
-                      child: Column(children: [
-                        Stack(clipBehavior: Clip.none, children: [
-                          AvatarProf(p.data(), raio: raio, destaque: sel),
-                          if (sel)
-                            Positioned(
-                              right: -2,
-                              bottom: -2,
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(color: cor, shape: BoxShape.circle, border: Border.all(color: superficie, width: 2)),
-                                child: Icon(Icons.check, size: 15, color: corSobreAcao),
-                              ),
-                            ),
-                        ]),
-                        const SizedBox(height: 8),
-                        Text(str(p.data()['nome']),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontWeight: FontWeight.w800, color: sel ? cor : textoApp)),
+                ),
+              );
+            }),
+          ),
+      ]),
+    ]);
+  }
+
+  Widget _linhaResumo(IconData i, String rot, String valor) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(i, color: dourado, size: 24),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(rot, style: TextStyle(fontWeight: FontWeight.w800, color: textoApp, fontSize: 13.5)),
+              Text(valor, style: TextStyle(color: textoMedio, fontSize: 14)),
+            ]),
+          ),
+        ]),
+      );
+
+  String _dataLonga(DateTime h) {
+    const nomes = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
+    return '${nomes[h.weekday - 1]}, ${h.day} de ${_meses[h.month - 1].toLowerCase()} de ${h.year}';
+  }
+
+  Widget _passoServico(List<Doc> servicos, List<Doc> pacotes) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _topo('Escolher serviço', voltar: false),
+        _cartao([
+          for (var i = 0; i < servicos.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: linhaCor),
+            Container(
+              color: _servico?.id == servicos[i].id ? dourado.withAlpha(20) : null,
+              child: LinhaServico(
+                s: servicos[i].data(),
+                onTap: () => setState(() {
+                  _servico = servicos[i];
+                  _hora = null;
+                  _pacote = null;
+                }),
+              ),
+            ),
+          ],
+        ]),
+        if (_servico != null)
+          _OfertaPacote(
+            uid: widget.uid,
+            servico: _servico!,
+            pacotes: pacotes,
+            escolhido: _pacote,
+            aoEscolher: (p) => setState(() => _pacote = p),
+          ),
+        _botao('Continuar', _servico == null ? null : () => setState(() => _passo = _prof != null && _qtdProfs <= 1 ? 2 : 1)),
+      ]);
+
+  Widget _passoProfissional(List<Doc> profs, AppConfig cfg) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _topo('Selecionar profissional'),
+        _cartao([
+          for (var i = 0; i < profs.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: linhaCor),
+            Semantics(
+              selected: _prof?.id == profs[i].id,
+              child: InkWell(
+                onTap: () => setState(() {
+                  _prof = profs[i];
+                  _hora = null;
+                  _ajustarDia(cfg);
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(children: [
+                    AvatarProf(profs[i].data(), raio: 30, destaque: _prof?.id == profs[i].id),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(str(profs[i].data()['nome']), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: textoApp)),
+                        if (str(profs[i].data()['especialidade']).isNotEmpty)
+                          Text(str(profs[i].data()['especialidade']), style: TextStyle(color: textoSuave, fontSize: 13)),
                       ]),
                     ),
-                  ),
-                );
-              }),
+                    Icon(_prof?.id == profs[i].id ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                        color: _prof?.id == profs[i].id ? dourado : textoSuave),
+                  ]),
+                ),
+              ),
             ),
-        ]);
-      });
+          ],
+        ]),
+        _botao('Continuar', _prof == null ? null : () => setState(() => _passo = 2)),
+      ]);
 
-  /// Calendário do mês inteiro; dias sem atendimento ficam apagados.
-  Widget _calendario(AppConfig cfg) {
-    final cor = azulMarinho;
-    final hoje = inicioDia(DateTime.now());
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
-      decoration: BoxDecoration(color: superficie, borderRadius: BorderRadius.circular(16), border: Border.all(color: linhaCor)),
-      child: TableCalendar(
-        locale: 'pt_BR',
-        firstDay: hoje,
-        lastDay: hoje.add(const Duration(days: 60)),
-        focusedDay: _dia.isBefore(hoje) ? hoje : _dia,
-        calendarFormat: CalendarFormat.month,
-        availableCalendarFormats: const {CalendarFormat.month: 'Mês'},
-        startingDayOfWeek: StartingDayOfWeek.sunday,
-        rowHeight: 46,
-        daysOfWeekHeight: 26,
-        enabledDayPredicate: (d) => _atende(d, cfg),
-        selectedDayPredicate: (d) => mesmoDia(d, _dia),
-        onDaySelected: (sel, foc) => setState(() {
-          _dia = inicioDia(sel);
-          _hora = null;
-        }),
-        headerStyle: HeaderStyle(
-          titleCentered: true,
-          formatButtonVisible: false,
-          titleTextFormatter: (d, l) {
-            const m = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-            return '${m[d.month - 1]} de ${d.year}';
-          },
-          titleTextStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-          leftChevronIcon: Icon(Icons.chevron_left, color: textoApp),
-          rightChevronIcon: Icon(Icons.chevron_right, color: textoApp),
+  Widget _passoHorario(AppConfig cfg) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _topo('Escolher data e horário'),
+        _cartao([Padding(padding: const EdgeInsets.fromLTRB(6, 6, 6, 12), child: _semanaDias(cfg))]),
+        const SizedBox(height: 18),
+        Text('Horários disponíveis', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: textoApp)),
+        const SizedBox(height: 8),
+        SeletorHorario(
+          profissionalId: _prof!.id,
+          dia: _dia,
+          duracaoMin: toInt(_servico!.data()['duracaoMin']) <= 0 ? 30 : toInt(_servico!.data()['duracaoMin']),
+          selecionado: _hora,
+          onSelect: (h) => setState(() => _hora = h),
         ),
-        daysOfWeekStyle: DaysOfWeekStyle(
-          weekdayStyle: TextStyle(color: textoSuave, fontWeight: FontWeight.w700, fontSize: 12),
-          weekendStyle: TextStyle(color: textoSuave, fontWeight: FontWeight.w700, fontSize: 12),
-        ),
-        calendarStyle: CalendarStyle(
-          outsideDaysVisible: false,
-          defaultTextStyle: TextStyle(color: textoApp, fontWeight: FontWeight.w600),
-          weekendTextStyle: TextStyle(color: textoApp, fontWeight: FontWeight.w600),
-          disabledTextStyle: TextStyle(color: textoSuave.withAlpha(90)),
-          selectedDecoration: BoxDecoration(color: cor, shape: BoxShape.circle),
-          selectedTextStyle: TextStyle(color: corSobreAcao, fontWeight: FontWeight.w900),
-          todayDecoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: cor, width: 1.5)),
-          todayTextStyle: TextStyle(color: cor, fontWeight: FontWeight.w800),
+        _botao(_hora == null ? 'Escolha um horário' : 'Confirmar agendamento', _hora == null ? null : () => setState(() => _passo = 3)),
+      ]);
+
+  Widget _passoResumo(AppConfig cfg) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _topo('Resumo do agendamento'),
+        _cartao([
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: cfg.capa != null ? Image.memory(cfg.capa!, fit: BoxFit.cover) : const LogoBarbearia(tamanho: 64),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(cfg.nome, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: textoApp)),
+                  if (cfg.endereco.isNotEmpty) Text(cfg.endereco, style: TextStyle(color: textoSuave, fontSize: 12.5)),
+                ]),
+              ),
+            ]),
+          ),
+          Divider(height: 1, color: linhaCor),
+          _linhaResumo(Icons.content_cut, 'Serviço', str(_servico!.data()['nome'])),
+          _linhaResumo(Icons.person_outline, 'Profissional', str(_prof!.data()['nome'])),
+          _linhaResumo(Icons.calendar_today_outlined, 'Data', _dataLonga(_hora!)),
+          _linhaResumo(Icons.schedule, 'Horário', fmtHora(_hora!)),
+          _linhaResumo(
+            Icons.sell_outlined,
+            'Valor',
+            _pacote == null
+                ? brl(toDouble(_servico!.data()['preco']))
+                : 'Pacote "${_pacote!.data()['nome']}": ${brl(toDouble(_pacote!.data()['preco']))}, pago no salão (usa 1 crédito)',
+          ),
+        ]),
+        _botao(_salvando ? 'Agendando...' : 'Confirmar e agendar', _salvando ? null : _confirmar),
+      ]);
+
+  Widget _passoConfirmado() {
+    final f = _feito!;
+    final h = f['hora'] as DateTime;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 20),
+      Center(
+        child: Container(
+          width: 96,
+          height: 96,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: dourado, boxShadow: [BoxShadow(color: dourado.withAlpha(90), blurRadius: 24, offset: const Offset(0, 8))]),
+          child: Icon(Icons.check_rounded, color: corSobreAcao, size: 58),
         ),
       ),
-    );
+      const SizedBox(height: 18),
+      Text('Agendamento\nconfirmado!', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, height: 1.15, fontWeight: FontWeight.w900, color: textoApp)),
+      const SizedBox(height: 8),
+      Text('Seu horário está agendado. Você também receberá um lembrete.', textAlign: TextAlign.center, style: TextStyle(color: textoMedio)),
+      const SizedBox(height: 18),
+      _cartao([
+        _linhaResumo(Icons.calendar_today_outlined, _dataLonga(h), '${f['servico']} com ${f['profissional']}'),
+        _linhaResumo(Icons.schedule, fmtHora(h), brl(f['valor'] as double)),
+        _linhaResumo(Icons.location_on_outlined, str(f['salao']), str(f['endereco']).isEmpty ? 'Até lá!' : str(f['endereco'])),
+      ]),
+      const SizedBox(height: 14),
+      OutlinedButton.icon(
+        onPressed: () => SharePlus.instance.share(ShareParams(
+          text: 'Agendei ${f['servico']} no ${f['salao']}: ${_dataLonga(h)} às ${fmtHora(h)}. Agende você também: ${linkDoSalao(barbeariaId)}',
+        )),
+        icon: const Icon(Icons.ios_share),
+        label: const Text('Compartilhar'),
+      ),
+      _botao('Ver meus agendamentos', widget.aoConcluir),
+    ]);
   }
 
   @override
@@ -1018,58 +1139,27 @@ class _AgendarState extends State<_Agendar> {
         if (servicos.isEmpty || profs.isEmpty) return const Vazio('Agendamento ainda não disponível neste salão.');
         final cfg = ConfigScope.of(context);
         _ajustarDia(cfg);
-        return ListView(padding: paddingFormulario(context), children: [
-          const Text('1. Serviço', style: TextStyle(fontWeight: FontWeight.w700)),
-          Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final sv in servicos)
-              ChoiceChip(
-                label: Text('${sv.data()['nome']} · ${brl(toDouble(sv.data()['preco']))}'),
-                labelStyle: TextStyle(color: _servico?.id == sv.id ? corSobreAcao : null),
-                selectedColor: azulMarinho,
-                checkmarkColor: corSobreAcao,
-                selected: _servico?.id == sv.id,
-                onSelected: (_) => setState(() {
-                  _servico = sv;
-                  _hora = null;
-                  _pacote = null;
-                }),
-              ),
+        var passo = _passo;
+        if (passo >= 1 && _servico == null) passo = 0;
+        if (passo >= 2 && _prof == null) passo = 1;
+        if (passo == 3 && _hora == null) passo = 2;
+        if (passo == 4 && _feito == null) passo = 0;
+        final corpo = switch (passo) {
+          0 => _passoServico(servicos, pacotes),
+          1 => _passoProfissional(profs, cfg),
+          2 => _passoHorario(cfg),
+          3 => _passoResumo(cfg),
+          _ => _passoConfirmado(),
+        };
+        return PopScope(
+          canPop: passo == 0 || passo == 4,
+          onPopInvokedWithResult: (pop, _) {
+            if (!pop) setState(() => _passo = (passo == 2 && _qtdProfs <= 1) ? 0 : passo - 1);
+          },
+          child: ListView(padding: paddingFormulario(context), children: [
+            Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: corpo)),
           ]),
-          if (_servico != null)
-            _OfertaPacote(
-              uid: widget.uid,
-              servico: _servico!,
-              pacotes: pacotes,
-              escolhido: _pacote,
-              aoEscolher: (p) => setState(() => _pacote = p),
-            ),
-          const SizedBox(height: 14),
-          const Text('2. Profissional', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _barbeiros(profs, cfg),
-          const SizedBox(height: 16),
-          const Text('3. Dia', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _calendario(cfg),
-          const SizedBox(height: 16),
-          Text(_prof == null ? '4. Horários' : '4. Horários de ${fmtData(_dia)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          if (_servico == null || _prof == null)
-            Text('Escolha serviço e profissional para ver os horários.', style: TextStyle(color: textoSuave))
-          else
-            SeletorHorario(
-              profissionalId: _prof!.id,
-              dia: _dia,
-              duracaoMin: toInt(_servico!.data()['duracaoMin']) <= 0 ? 30 : toInt(_servico!.data()['duracaoMin']),
-              selecionado: _hora,
-              onSelect: (h) => setState(() => _hora = h),
-            ),
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: (_hora == null || _salvando) ? null : _confirmar,
-            child: Text(_hora == null ? 'Escolha um horário' : 'Agendar ${fmtData(_hora!)} às ${fmtHora(_hora!)}'),
-          ),
-        ]);
+        );
       },
     );
   }
