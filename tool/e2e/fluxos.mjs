@@ -400,7 +400,8 @@ try {
   await foto(p, 'tablet-deitado-inicio');
   await p.setViewport({ width: 820, height: 1180, deviceScaleFactor: 1 });
   await espera(3000);
-  confere('Tablet em pé: menu lateral compacto', await tem(p, /^Estoque$/) && await tem(p, /Semana|Mês|Toque em um dia/));
+  // em pé o tablet usa o mesmo layout do celular, com o menu de baixo
+  confere('Tablet em pé: mesmo layout do celular (menu de baixo)', await tem(p, /^Menu$/) && await tem(p, /^Caixa$/));
   await foto(p, 'tablet-empe-inicio');
   if (await toque(p, 'Comandas', { exato: true, espera: 3000 })) {
     await foto(p, 'tablet-empe-os');
