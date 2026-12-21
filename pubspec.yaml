@@ -28,6 +28,7 @@ dependencies:
   geolocator: ^14.0.2
   shared_preferences: ^2.3.2
   qr_flutter: ^4.1.0
+  pdf: ^3.11.3
 
 # Google Play exige a Biblioteca Play Faturamento 8+ (in_app_purchase_android 0.5.x)
 dependency_overrides:
@@ -45,6 +46,7 @@ flutter:
     - assets/logo_horizontal_claro.png
     - assets/logo_vertical.png
     - assets/logo_vertical_claro.png
+    - assets/orc/
   fonts:
     - family: PlusJakartaSans
       fonts:

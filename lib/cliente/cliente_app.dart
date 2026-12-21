@@ -7,6 +7,7 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../auth/login_page.dart';
 import '../chat/chat_pages.dart';
+import '../orcamento/orc_cliente.dart';
 import '../core/conta.dart';
 import '../core/agenda_service.dart';
 import '../core/notificacoes.dart';
@@ -703,6 +704,7 @@ class _Inicio extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FilledButton.icon(onPressed: () => irPara(1), icon: const Icon(Icons.calendar_month), label: const Text('Agendar horário')),
+          BotaoOrcamento(uid: uid),
         ]),
       ),
       VitrinePacotes(uid: uid, nome: nome),
@@ -723,7 +725,7 @@ class _Inicio extends StatelessWidget {
         stream: col('servicos').orderBy('nome').snapshots(),
         builder: (c, s) => Column(children: [
           // serviço com preço R$ 0 não aparece para o cliente (evita agendar sem pagar)
-          for (final d in (s.data?.docs ?? <Doc>[]).where((d) => d.data()['ativo'] != false && toDouble(d.data()['preco']) > 0))
+          for (final d in (s.data?.docs ?? <Doc>[]).where((d) => d.data()['ativo'] != false && d.data()['agendavel'] != false && toDouble(d.data()['preco']) > 0))
             ListTile(
               leading: const Icon(Icons.content_cut),
               title: Text(str(d.data()['nome'])),
@@ -763,7 +765,7 @@ class _AgendarState extends State<_Agendar> {
   Doc? _pacote; // pacote que o cliente quer comprar junto (paga no salão)
 
   late final Future<List<List<Doc>>> _dados = Future.wait([
-    col('servicos').orderBy('nome').get().then((s) => s.docs.where((d) => d.data()['ativo'] != false && toDouble(d.data()['preco']) > 0).toList()),
+    col('servicos').orderBy('nome').get().then((s) => s.docs.where((d) => d.data()['ativo'] != false && d.data()['agendavel'] != false && toDouble(d.data()['preco']) > 0).toList()),
     col('profissionais').orderBy('nome').get().then((s) => s.docs.where((d) => d.data()['ativo'] != false).toList()),
     col('pacotes').get().then((s) => s.docs.where((d) => d.data()['ativo'] != false).toList()).catchError((_) => <Doc>[]),
   ]);

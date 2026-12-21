@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../orcamento/orc_admin.dart' show OrcamentoAdminPage;
 import '../aluguel/aluguel.dart';
 import '../core/abas.dart';
 import '../core/conta.dart';
@@ -502,6 +503,12 @@ class InicioBarbeiroPage extends StatelessWidget {
         if (v != null && context.mounted) entrarNaBarbearia(context, v);
       }),
       ('Minhas comissões', Icons.paid_outlined, const Color(0xFFB45309), () => abrirTelaAzul(context, 'Minhas comissões', ComissoesBarbeiroPage(vinculos: vinculos))),
+      ('Orçamentos', Icons.request_quote_outlined, const Color(0xFFD00072), () async {
+        final v = await escolherVinculo(context, vinculos, 'Orçamentos de qual salão?');
+        if (v == null || !context.mounted) return;
+        barbeariaId = v.barbeariaId;
+        abrirTelaAzul(context, 'Orçamentos · ${v.barbeariaNome}', OrcamentoAdminPage(bid: v.barbeariaId, profissionalId: v.profissionalId));
+      }),
     ];
     return Scaffold(
       appBar: barraAzul(context, 'Início'),

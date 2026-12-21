@@ -263,6 +263,36 @@ service cloud.firestore {
       match /pacotes/{id}       { allow read: if logado(); allow write: if donoAtivo(bid); }
       match /profissionais/{id} { allow read: if logado(); allow write: if donoAtivo(bid); }
 
+      // ---- ORÇAMENTO INTELIGENTE
+      // Configuração, simulador, adicionais e modelos: clientes leem; o salão grava.
+      match /orc_config/{id}          { allow read: if logado(); allow write: if donoAtivo(bid); }
+      match /orc_caracteristicas/{id} { allow read: if logado(); allow write: if donoAtivo(bid); }
+      match /orc_adicionais/{id}      { allow read: if logado(); allow write: if donoAtivo(bid); }
+      match /orc_modelos/{id}         { allow read: if logado(); allow write: if donoAtivo(bid); }
+      // Histórico de preços: só o servidor grava; só a equipe lê.
+      match /orc_historico/{id}       { allow read: if souDono(bid) || souBarbeiro(bid); allow write: if false; }
+      // Orçamento: o servidor calcula e grava (a cliente não consegue mexer em valores).
+      match /orcamentos/{oid} {
+        allow read: if souDono(bid) || souBarbeiro(bid)
+                    || (logado() && resource.data.clienteUid == request.auth.uid);
+        allow write: if false;
+        // Fotos: privadas — a própria cliente, o salão e as profissionais dele.
+        match /fotos/{fid} {
+          function donaDoOrc() {
+            return logado() && get(/databases/$(database)/documents/barbearias/$(bid)/orcamentos/$(oid)).data.clienteUid == request.auth.uid;
+          }
+          allow read: if souDono(bid) || souBarbeiro(bid) || donaDoOrc();
+          allow create: if donaDoOrc()
+            && request.resource.data.keys().hasOnly(['b64', 'tipo', 'clienteUid', 'criadoEm'])
+            && request.resource.data.clienteUid == request.auth.uid
+            && request.resource.data.tipo in ['frente', 'lateral', 'costas', 'raiz', 'outra', 'referencia']
+            && request.resource.data.b64 is string && request.resource.data.b64.size() < 700000
+            && request.resource.data.criadoEm == request.time;
+          allow delete: if donaDoOrc();
+          allow update: if false;
+        }
+      }
+
       match /agendamentos/{id} {
         allow read: if souDono(bid) || (logado() && resource.data.clienteUid == request.auth.uid)
                     || souProf(bid, resource.data.profissionalId);

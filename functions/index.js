@@ -408,3 +408,4 @@ Object.assign(exports, require('./whatsapp'));
 
 // E-mail de confirmação do agendamento (lembretes por e-mail saem no agendador acima)
 exports.emailAgendamento = email.emailAgendamento;
+Object.assign(exports, require('./orcamento'));

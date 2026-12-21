@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../core/util.dart';
 import '../core/widgets.dart';
+import '../orcamento/orc_admin.dart' show OrcServicoEditor;
 
 /// Cadastro de serviços (tabela de preços) e pacotes de serviços.
 /// Página só de serviços (menu "Serviços").
@@ -191,6 +192,17 @@ class _ServicoFormState extends State<ServicoForm> {
             trailing: IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _consumos.removeAt(i))),
           ),
         TextButton.icon(onPressed: _addConsumo, icon: const Icon(Icons.add), label: const Text('Adicionar material')),
+        if (widget.doc != null) ...[
+          const Divider(),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.request_quote_outlined),
+            title: const Text('Orçamento on-line'),
+            subtitle: const Text('Categoria, foto, tabela de preços por características, adicionais e compatibilidade'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OrcServicoEditor(bid: barbeariaId, doc: widget.doc))),
+          ),
+        ],
         const SizedBox(height: 20),
         FilledButton(onPressed: _salvar, child: const Text('Salvar')),
       ]),

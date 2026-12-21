@@ -26,6 +26,8 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings lib 2>&1 | tee analise.txt; ! grep -q " error " analise.txt
       - name: Testes do código Pix (padrão Banco Central)
         run: dart run tool/pix_teste.dart
+      - name: Testes do motor de preços do orçamento
+        run: node --test functions/test/*.test.js
       - name: Testes das regras do banco
         run: |
           (cd tool/regras && npm i --silent)

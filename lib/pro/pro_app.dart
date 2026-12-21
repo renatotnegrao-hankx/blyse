@@ -17,6 +17,7 @@ import '../admin/produtos_page.dart';
 import '../admin/servicos_page.dart';
 import '../auth/login_page.dart';
 import '../chat/chat_pages.dart';
+import '../orcamento/orc_admin.dart';
 import '../core/abas.dart';
 import '../core/conta.dart';
 import '../core/pendentes.dart';
@@ -365,6 +366,7 @@ class _ProShellState extends State<ProShell> {
       (null, 'Clientes', Icons.people_outline, () => const ClientesPage()),
       (null, 'Gestão de pacotes', Icons.card_giftcard, () => const GestaoPacotesPage()),
       (null, 'Serviços', Icons.content_cut, () => const ServicosSoPage()),
+      (null, 'Orçamento inteligente', Icons.request_quote_outlined, () => OrcamentoAdminPage(bid: barbeariaId)),
       (null, 'Pacotes', Icons.card_giftcard, () => const PacotesPage()),
       (null, 'Produtos', Icons.sell_outlined, () => const ProdutosPage()),
       (null, 'Estoque', Icons.inventory_2_outlined, () => const EstoquePage()),
@@ -1185,6 +1187,7 @@ class _MenuProPageState extends State<MenuProPage> {
         CartaoMenu(cor: const Color(0xFF1B4A7A), icone: Icons.people_outline, titulo: 'Clientes', subtitulo: 'Clientes do salão', onTap: () => abrir('Clientes', const ClientesPage())),
         CartaoMenu(cor: const Color(0xFFB8820A), icone: Icons.card_giftcard, titulo: 'Gestão de pacotes', subtitulo: 'Pacotes dos clientes, pagamentos pendentes, créditos usados e relatório', onTap: () => abrir('Gestão de pacotes', const GestaoPacotesPage())),
         CartaoMenu(cor: const Color(0xFF8FB33A), icone: Icons.content_cut, titulo: 'Serviços', subtitulo: 'Preço, duração e descrição', onTap: () => abrir('Serviços', const ServicosSoPage())),
+        CartaoMenu(cor: const Color(0xFFD00072), icone: Icons.request_quote_outlined, titulo: 'Orçamento inteligente', subtitulo: 'Orçamentos on-line, tabela de preços, simulador visual e modelos', onTap: () => abrir('Orçamento inteligente', OrcamentoAdminPage(bid: barbeariaId))),
         CartaoMenu(cor: const Color(0xFFD08A1E), icone: Icons.card_giftcard, titulo: 'Pacotes', subtitulo: 'Combos de serviços com condições', onTap: () => abrir('Pacotes', const PacotesPage())),
         CartaoMenu(cor: const Color(0xFF0E7C86), icone: Icons.sell_outlined, titulo: 'Produtos', subtitulo: 'Produtos à venda e materiais', onTap: () => abrir('Produtos', const ProdutosPage())),
         CartaoMenu(cor: const Color(0xFF1F6FBF), icone: Icons.inventory_2_outlined, titulo: 'Estoque', subtitulo: 'Nota fiscal, entrada manual e baixa de consumo', onTap: () => abrir('Estoque', const EstoquePage())),

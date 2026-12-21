@@ -428,6 +428,42 @@ await caso('Cliente cancela o próprio pedido ainda não pago', async () => {
 });
 await caso('Cliente NÃO mexe no saldo do pacote', () => assertFails(updateDoc(doc(cli2, 'barbearias/B1/pacotes_vendidos/os_OSP_1'), { creditosUsados: 0 })));
 
+// ---------- Orçamento inteligente ----------
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  await setDoc(doc(db, 'barbearias/B1/orcamentos/O1'), { clienteUid: 'u_c1', status: 'pendente', totalMin: 100, totalMax: 100 });
+  await setDoc(doc(db, 'barbearias/B1/orcamentos/O1/fotos/F0'), { clienteUid: 'u_c1', tipo: 'frente', b64: 'x' });
+  await setDoc(doc(db, 'vinculos/barb@x.com/barbearias/B1'), { profissionalId: 'P1', ativo: true });
+});
+const foto = (uid) => ({ clienteUid: uid, tipo: 'frente', b64: 'abc', criadoEm: serverTimestamp() });
+await caso('Cliente lê o próprio orçamento', () => assertSucceeds(getDoc(doc(cli1, 'barbearias/B1/orcamentos/O1'))));
+await caso('Outra cliente NÃO lê o orçamento', () => assertFails(getDoc(doc(cli2, 'barbearias/B1/orcamentos/O1'))));
+await caso('Cliente lista só os próprios orçamentos', () => assertSucceeds(getDocs(query(collection(cli1, 'barbearias/B1/orcamentos'), where('clienteUid', '==', 'u_c1')))));
+await caso('Cliente NÃO lista orçamentos de todas', () => assertFails(getDocs(collection(cli1, 'barbearias/B1/orcamentos'))));
+await caso('Salão e profissional leem orçamentos', async () => {
+  await assertSucceeds(getDocs(collection(dono, 'barbearias/B1/orcamentos')));
+  await assertSucceeds(getDoc(doc(barb, 'barbearias/B1/orcamentos/O1')));
+});
+await caso('Dono de outro salão NÃO lê', () => assertFails(getDoc(doc(dono2, 'barbearias/B1/orcamentos/O1'))));
+await caso('Cliente NÃO altera o valor do orçamento', () => assertFails(updateDoc(doc(cli1, 'barbearias/B1/orcamentos/O1'), { totalMin: 1, totalMax: 1 })));
+await caso('Cliente NÃO cria orçamento direto (só pelo servidor)', () => assertFails(setDoc(doc(cli1, 'barbearias/B1/orcamentos/O2'), { clienteUid: 'u_c1', totalMin: 1 })));
+await caso('Salão NÃO grava orçamento direto (só pelo servidor)', () => assertFails(updateDoc(doc(dono, 'barbearias/B1/orcamentos/O1'), { status: 'aprovado' })));
+await caso('Cliente envia foto no próprio orçamento', () => assertSucceeds(setDoc(doc(cli1, 'barbearias/B1/orcamentos/O1/fotos/F1'), foto('u_c1'))));
+await caso('Outra cliente NÃO envia nem vê fotos', async () => {
+  await assertFails(setDoc(doc(cli2, 'barbearias/B1/orcamentos/O1/fotos/F2'), foto('u_c2')));
+  await assertFails(getDoc(doc(cli2, 'barbearias/B1/orcamentos/O1/fotos/F0')));
+});
+await caso('Profissional do salão vê as fotos', () => assertSucceeds(getDoc(doc(barb, 'barbearias/B1/orcamentos/O1/fotos/F0'))));
+await caso('Foto com tipo inválido é recusada', () => assertFails(setDoc(doc(cli1, 'barbearias/B1/orcamentos/O1/fotos/F3'), { ...foto('u_c1'), tipo: 'qualquer' })));
+await caso('Salão grava adicionais e simulador; cliente só lê', async () => {
+  await assertSucceeds(setDoc(doc(dono, 'barbearias/B1/orc_adicionais/A1'), { nome: 'Tonalização', cobranca: 'fixo', valor: 30 }));
+  await assertSucceeds(setDoc(doc(dono, 'barbearias/B1/orc_caracteristicas/comprimento'), { nome: 'Comprimento', opcoes: [] }));
+  await assertSucceeds(getDoc(doc(cli1, 'barbearias/B1/orc_adicionais/A1')));
+  await assertFails(setDoc(doc(cli1, 'barbearias/B1/orc_adicionais/A2'), { nome: 'x', valor: 0 }));
+});
+await caso('Salão vencido NÃO grava configuração do orçamento', () => assertFails(setDoc(doc(dono2, 'barbearias/B2/orc_config/geral'), { ativo: true })));
+await caso('Histórico de preços: ninguém grava pelo app', () => assertFails(setDoc(doc(dono, 'barbearias/B1/orc_historico/H1'), { x: 1 })));
+
 console.log(`\nRESULTADO: ${ok} aprovados, ${falhou} reprovados`);
 await env.cleanup();
 process.exit(falhou ? 1 : 0);
