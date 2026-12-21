@@ -39,7 +39,7 @@ async function rotulos() {
 import fs from 'fs'; fs.mkdirSync('out', { recursive: true });
 const tema = process.env.TEMA || 'claro';
 
-/// Abre o app limpo, escolhe Profissional & Salão e entra na demonstração.
+/// Abre o app limpo e entra na demonstração pela tela de entrar.
 async function entrarDemo() {
   await p.goto(URL, { waitUntil: 'networkidle2', timeout: 120000 });
   await p.evaluate(t => { localStorage.clear(); localStorage.setItem('flutter.tema_escuro', t === 'escuro' ? 'true' : 'false'); }, tema);
@@ -47,7 +47,6 @@ async function entrarDemo() {
   await espera(7000);
 }
 async function abrirDemo() {
-  await toque('Profissional & Salão');
   await toque('Ver demonstração', { espera: 9000 });
   for (let i = 0; i < 20; i++) {
     await semantica();

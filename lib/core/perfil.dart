@@ -329,6 +329,10 @@ final navegadorRaiz = GlobalKey<NavigatorState>();
 /// Volta a false ao sair da conta (o próximo login abre direto o perfil salvo).
 bool escolhaManualPerfil = false;
 
+/// Perfil escolhido nos cartões da tela de entrar (Cliente / Estabelecimento / Profissional):
+/// vale para este login e fica gravado na conta. null = usa o perfil já gravado na conta.
+Perfil? perfilPedidoNoLogin;
+
 /// Perfil salvo na conta (users/{uid}.perfil), escolhido no cadastro. Contas antigas: deduz pelo papel.
 /// null = conta sem perfil salvo (a pessoa escolhe na tela de perfis).
 Perfil? perfilDaConta(Map<String, dynamic> dados) {
@@ -378,8 +382,8 @@ class InfoPerfil {
 const infoPerfis = {
   Perfil.cliente: InfoPerfil(Icons.person_outline, Color(0xFF4B5563), 'Cliente', 'Quero marcar cabelo, unhas, podologia ou estética.',
       ['Abrir o meu salão pelo link ou QR code', 'Agendar, remarcar e cancelar horários', 'Grátis']),
-  Perfil.barbearia: InfoPerfil(Icons.storefront, Color(0xFFD00072), 'Profissional & Salão',
-      'Dona de salão, cabeleireira, manicure, podóloga ou esteticista: agenda, clientes, caixa e gestão.',
+  Perfil.barbearia: InfoPerfil(Icons.storefront, Color(0xFFD00072), 'Estabelecimento',
+      'Dona do salão, espaço ou clínica de estética: agenda da equipe, clientes, caixa e gestão.',
       ['Agenda da equipe, caixa e financeiro', 'Profissionais, serviços, produtos e clientes', '30 dias grátis']),
   Perfil.barbeiro: InfoPerfil(Icons.content_cut, Color(0xFF76003F), 'Profissional', 'Cabeleireira, manicure, podóloga ou esteticista: atendo em um ou mais salões, ou por conta própria.',
       ['Minha agenda e meus atendimentos', 'Comissões e aluguel de cadeiras', 'Convite feito pelo salão']),
@@ -477,6 +481,7 @@ class EscolhaPerfilPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     _opcao(context, Perfil.cliente),
                     _opcao(context, Perfil.barbearia),
+                    _opcao(context, Perfil.barbeiro),
                     const SizedBox(height: 6),
                     Text('Na dúvida? Quem só quer marcar um horário é "Cliente".',
                         textAlign: TextAlign.center, style: TextStyle(color: textoSuave, fontSize: 12.5)),

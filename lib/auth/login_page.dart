@@ -49,7 +49,9 @@ class LoginPage extends StatefulWidget {
   final bool pro;
   final bool barbeiro; // entrada da profissional da equipe (não cria salão)
   final bool podeTrocarPerfil; // app único: mostra "Trocar perfil"
-  const LoginPage({super.key, required this.pro, this.barbeiro = false, this.podeTrocarPerfil = false});
+  /// Tela de entrada do app único: cartões Cliente / Estabelecimento / Profissional nas duas abas.
+  final bool unificado;
+  const LoginPage({super.key, required this.pro, this.barbeiro = false, this.podeTrocarPerfil = false, this.unificado = false});
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -63,8 +65,21 @@ class _LoginPageState extends State<LoginPage> {
   final _senha = TextEditingController();
   bool _cadastro = false;
   bool _ocupado = false;
-  // cadastro pelo cartão "Profissional & Salão": tem salão/espaço próprio ou é profissional?
-  bool _souProfissional = false;
+  // cadastro sem os cartões (perfil já aberto): tem salão/espaço próprio ou é profissional?
+  bool _souProfissionalSeg = false;
+  // tela unificada: 'cliente', 'estabelecimento' ou 'profissional' (null = ainda não escolheu)
+  String? _tipo;
+
+  bool get _souProfissional => widget.unificado ? _tipo == 'profissional' : _souProfissionalSeg;
+  /// Cadastro que cria salão (Estabelecimento).
+  bool get _proCadastro => widget.unificado ? _tipo == 'estabelecimento' : (widget.pro && !widget.barbeiro);
+
+  Perfil? get _perfilDoTipo => switch (_tipo) {
+        'cliente' => Perfil.cliente,
+        'estabelecimento' => Perfil.barbearia,
+        'profissional' => Perfil.barbeiro,
+        _ => null,
+      };
 
   /// Entrou numa conta que já existe: abre o perfil escolhido no cadastro (users/{uid}.perfil).
   Future<void> _abrirPerfilDaConta() async {
@@ -90,32 +105,41 @@ class _LoginPageState extends State<LoginPage> {
       };
 
   Future<void> _enviar() async {
+    if (widget.unificado && _cadastro && _tipo == null) {
+      return aviso(context, 'Escolha como você vai usar o Blyse: Cliente, Estabelecimento ou Profissional.');
+    }
     if (!_form.currentState!.validate()) return;
     setState(() => _ocupado = true);
     try {
       if (!_cadastro) {
+        if (widget.unificado) perfilPedidoNoLogin = _perfilDoTipo;
         await auth.signInWithEmailAndPassword(email: _email.text.trim(), password: _senha.text);
+        if (widget.unificado && _perfilDoTipo != null) await salvarPerfilDaConta(_perfilDoTipo!);
         if (widget.podeTrocarPerfil) await _abrirPerfilDaConta();
         return;
       }
       final UserCredential cred;
+      if (widget.unificado) perfilPedidoNoLogin = _perfilDoTipo;
       try {
         cred = await auth.createUserWithEmailAndPassword(email: _email.text.trim(), password: _senha.text);
       } on FirebaseAuthException catch (e) {
         if (e.code != 'email-already-in-use') rethrow;
         // O mesmo e-mail pode ter vários perfis: com a senha certa, entra também neste perfil.
+        if (widget.unificado) perfilPedidoNoLogin = _perfilDoTipo;
         try {
           await auth.signInWithEmailAndPassword(email: _email.text.trim(), password: _senha.text);
         } on FirebaseAuthException {
+          perfilPedidoNoLogin = null;
           throw FirebaseAuthException(code: 'ja-tem-cadastro');
         }
-        if (widget.pro && !widget.barbeiro && !_souProfissional) {
+        if (widget.unificado && _perfilDoTipo != null) await salvarPerfilDaConta(_perfilDoTipo!);
+        if (_proCadastro && !_souProfissional) {
           final uid = auth.currentUser!.uid;
           final temBarbearia = (await db.collection('barbearias').where('donoUid', isEqualTo: uid).limit(1).get()).docs.isNotEmpty;
           if (!temBarbearia) await criarBarbearia(nomeBarbearia: _barbearia.text, telefone: _tel.text);
         }
         if (mounted) {
-          final perfil = widget.barbeiro ? 'Profissional' : (widget.pro ? 'Salão' : 'Cliente');
+          final perfil = widget.barbeiro || _souProfissional ? 'Profissional' : (_proCadastro ? 'Estabelecimento' : 'Cliente');
           aviso(context, 'Este e-mail já tinha cadastro: você entrou com ele no perfil $perfil.');
         }
         return;
@@ -128,17 +152,17 @@ class _LoginPageState extends State<LoginPage> {
         'role': 'cliente',
         'criadoEm': FieldValue.serverTimestamp(),
       });
-      final escolhido = !widget.pro ? Perfil.cliente : (widget.barbeiro || _souProfissional ? Perfil.barbeiro : Perfil.barbearia);
+      final escolhido = _perfilDoTipo ?? (!widget.pro ? Perfil.cliente : (widget.barbeiro || _souProfissional ? Perfil.barbeiro : Perfil.barbearia));
       await salvarPerfilDaConta(escolhido);
       if (widget.podeTrocarPerfil && escolhido != perfilAtual.value) {
         await escolherPerfil(escolhido);
         return;
       }
-      if (widget.pro && !widget.barbeiro && !_souProfissional) {
+      if (_proCadastro && !_souProfissional) {
         // Profissional convidada por um salão: não cria salão novo (o app mostra o convite).
         var convidado = false;
         // App único: o convite de profissional fica no perfil "Profissional"; aqui sempre cria o salão.
-        if (!widget.podeTrocarPerfil) {
+        if (!widget.podeTrocarPerfil && !widget.unificado) {
           try {
             convidado = (await convitesRef.doc(_email.text.trim().toLowerCase()).get()).exists;
           } catch (_) {}
@@ -148,6 +172,7 @@ class _LoginPageState extends State<LoginPage> {
         }
       }
     } on FirebaseAuthException catch (e) {
+      perfilPedidoNoLogin = null;
       if (mounted) aviso(context, _erroAuth(e));
     } catch (e) {
       if (mounted) aviso(context, 'Não foi possível concluir: $e');
@@ -159,7 +184,11 @@ class _LoginPageState extends State<LoginPage> {
   /// Entrar com a conta Google ou Apple. A conta é a mesma do e-mail: quem já tem cadastro com senha
   /// e entra com o Google do mesmo e-mail cai na mesma conta. Salão novo é cadastrada na tela seguinte.
   Future<void> _social(String qual) async {
+    if (widget.unificado && _cadastro && _tipo == null) {
+      return aviso(context, 'Escolha como você vai usar o Blyse: Cliente, Estabelecimento ou Profissional.');
+    }
     setState(() => _ocupado = true);
+    if (widget.unificado) perfilPedidoNoLogin = _perfilDoTipo;
     try {
       final AuthProvider p = qual == 'apple'
           ? (AppleAuthProvider()
@@ -171,6 +200,7 @@ class _LoginPageState extends State<LoginPage> {
       final cred = kIsWeb ? await auth.signInWithPopup(p) : await auth.signInWithProvider(p);
       final u = cred.user;
       if (u == null) return;
+
       final ref = usersRef.doc(u.uid);
       final jaTem = await ref.get().then((d) => d.exists).catchError((_) => true);
       if (!jaTem) {
@@ -181,11 +211,15 @@ class _LoginPageState extends State<LoginPage> {
           'role': 'cliente',
           'criadoEm': FieldValue.serverTimestamp(),
         });
-        if (perfilAtual.value != null) await salvarPerfilDaConta(perfilAtual.value!);
+        final escolhido = _perfilDoTipo ?? perfilAtual.value;
+        if (escolhido != null) await salvarPerfilDaConta(escolhido);
+      } else if (widget.unificado && _perfilDoTipo != null) {
+        await salvarPerfilDaConta(_perfilDoTipo!);
       } else if (widget.podeTrocarPerfil) {
         await _abrirPerfilDaConta();
       }
     } on FirebaseAuthException catch (e) {
+      perfilPedidoNoLogin = null;
       if (!mounted) return;
       final nome = qual == 'apple' ? 'Apple' : 'Google';
       switch (e.code) {
@@ -345,6 +379,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _demo() async {
     setState(() => _ocupado = true);
     try {
+      if (widget.unificado) perfilPedidoNoLogin = Perfil.barbearia;
       await entrarDemonstracao();
     } on FirebaseAuthException catch (e) {
       if (mounted) {
@@ -370,24 +405,83 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  /// Cartões Cliente / Estabelecimento / Profissional (tela unificada, nas abas Entrar e Criar conta).
+  Widget _escolhaTipo() {
+    Widget opcao(String tipo, IconData icone, String titulo, String sub) {
+      final sel = _tipo == tipo;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: sel,
+          label: '$titulo: $sub',
+          excludeSemantics: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: _ocupado ? null : () => setState(() => _tipo = sel && !_cadastro ? null : tipo),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              constraints: const BoxConstraints(minHeight: 104),
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+              decoration: BoxDecoration(
+                color: sel ? misturar(superficie, dourado, .14) : superficie2,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: sel ? dourado : linhaCor, width: sel ? 2 : 1),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(sel ? Icons.check_circle : icone, color: sel ? douradoTexto : textoSuave, size: 28),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(titulo, maxLines: 1, style: TextStyle(color: textoApp, fontWeight: FontWeight.w800, fontSize: 14)),
+                ),
+                const SizedBox(height: 2),
+                Text(sub, textAlign: TextAlign.center, style: TextStyle(color: textoSuave, fontSize: 11.5)),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      opcao('cliente', Icons.person_outline, 'Cliente', 'Quero agendar'),
+      const SizedBox(width: 8),
+      opcao('estabelecimento', Icons.storefront_outlined, 'Estabelecimento', 'Tenho um salão'),
+      const SizedBox(width: 8),
+      opcao('profissional', Icons.content_cut, 'Profissional', 'Atendo em salões'),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cadastroBarbearia = widget.pro && !widget.barbeiro;
+    final cadastroBarbearia = _proCadastro;
     final titulo = !_cadastro
         ? 'Entrar'
+        : widget.unificado
+            ? 'Crie sua conta'
+            : widget.barbeiro
+                ? 'Crie seu acesso de profissional'
+                : cadastroBarbearia
+                    ? 'Cadastre seu salão'
+                    : 'Crie sua conta';
+    final String? sub = widget.unificado
+        ? (!_cadastro
+            ? 'Escolha como você quer entrar.'
+            : _tipo == null
+                ? 'Escolha como você vai usar o Blyse.'
+                : _tipo == 'profissional'
+                    ? 'Trabalha num salão que usa o Blyse? Use o mesmo e-mail que o salão cadastrou para você.'
+                    : _tipo == 'estabelecimento'
+                        ? '30 dias grátis. Depois, planos a partir de R\$ 19,90/mês.'
+                        : 'Agende no seu salão favorito. Grátis.')
         : widget.barbeiro
-            ? 'Crie seu acesso de profissional'
-            : cadastroBarbearia
-                ? 'Cadastre seu salão'
-                : 'Crie sua conta';
-    final String? sub = widget.barbeiro
-        ? 'Use o mesmo e-mail que o dono do salão cadastrou para você. Seu acesso é grátis.'
-        : _cadastro
-            ? (cadastroBarbearia
-                ? '30 dias grátis. Depois, planos a partir de R\$ 19,90/mês.'
-                : 'Agende seu horário na seu salão favorito. Grátis.')
-            : null;
-    final mostraDemo = cadastroBarbearia && !_cadastro;
+            ? 'Use o mesmo e-mail que o dono do salão cadastrou para você. Seu acesso é grátis.'
+            : _cadastro
+                ? (cadastroBarbearia
+                    ? '30 dias grátis. Depois, planos a partir de R\$ 19,90/mês.'
+                    : 'Agende seu horário na seu salão favorito. Grátis.')
+                : null;
+    final mostraDemo = (cadastroBarbearia || widget.unificado) && !_cadastro;
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -406,7 +500,7 @@ class _LoginPageState extends State<LoginPage> {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Center(child: LogoMarca(largura: 120)),
                         const SizedBox(height: 10),
-                        if (widget.podeTrocarPerfil) ...[const SeloPerfil(), const SizedBox(height: 10)],
+                        if (widget.podeTrocarPerfil && !widget.unificado) ...[const SeloPerfil(), const SizedBox(height: 10)],
                         _abas(),
                         const SizedBox(height: 10),
                         Container(
@@ -423,9 +517,10 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: 4),
                               Text(sub, style: TextStyle(color: textoSuave, fontSize: 13.5)),
                             ],
-                            const SizedBox(height: 10),
-                            if (_cadastro) ...[
-                              if (cadastroBarbearia && widget.podeTrocarPerfil) ...[
+                            const SizedBox(height: 12),
+                            if (widget.unificado) ...[_escolhaTipo(), const SizedBox(height: 12)],
+                            if (_cadastro && (!widget.unificado || _tipo != null)) ...[
+                              if (cadastroBarbearia && widget.podeTrocarPerfil && !widget.unificado) ...[
                                 Text('Como você vai usar o Blyse?', style: TextStyle(color: textoMedio, fontSize: 13.5, fontWeight: FontWeight.w600)),
                                 const SizedBox(height: 6),
                                 SegmentedButton<bool>(
@@ -435,8 +530,8 @@ class _LoginPageState extends State<LoginPage> {
                                     ButtonSegment(value: false, icon: Icon(Icons.storefront, size: 18), label: Text('Tenho um salão')),
                                     ButtonSegment(value: true, icon: Icon(Icons.content_cut, size: 18), label: Text('Sou profissional')),
                                   ],
-                                  selected: {_souProfissional},
-                                  onSelectionChanged: (v) => setState(() => _souProfissional = v.first),
+                                  selected: {_souProfissionalSeg},
+                                  onSelectionChanged: (v) => setState(() => _souProfissionalSeg = v.first),
                                 ),
                                 if (_souProfissional)
                                   Padding(
@@ -451,9 +546,9 @@ class _LoginPageState extends State<LoginPage> {
                                   autofill: const [AutofillHints.name],
                                   validar: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome' : null),
                               if (cadastroBarbearia && !_souProfissional)
-                                _campo('Nome do salão', _barbearia,
+                                _campo(widget.unificado ? 'Nome do estabelecimento' : 'Nome do salão', _barbearia,
                                     maiusculas: TextCapitalization.words,
-                                    ajuda: widget.podeTrocarPerfil ? null : 'É profissional convidada? Pode deixar em branco.'),
+                                    ajuda: widget.podeTrocarPerfil || widget.unificado ? null : 'É profissional convidada? Pode deixar em branco.'),
                               _campo('Telefone / WhatsApp', _tel, teclado: TextInputType.phone, autofill: const [AutofillHints.telephoneNumber]),
                             ],
                             _campo('E-mail', _email,
@@ -492,7 +587,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 10),
                         _botoesSociais(),
-                        if (widget.podeTrocarPerfil) ...[
+                        if (widget.podeTrocarPerfil && !widget.unificado) ...[
                           const SizedBox(height: 6),
                           const Center(child: BotaoTrocarPerfil()),
                         ],

@@ -206,7 +206,7 @@ class _CriarBarbeariaPageState extends State<CriarBarbeariaPage> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(20), children: [
-        Text('Você entrou com ${auth.currentUser?.email ?? 'seu e-mail'} em Profissional & Salão. '
+        Text('Você entrou com ${auth.currentUser?.email ?? 'seu e-mail'} em Estabelecimento. '
             'Este e-mail ainda não tem salão: cadastre o seu abaixo.',
             style: TextStyle(color: textoSuave)),
         const SizedBox(height: 10),

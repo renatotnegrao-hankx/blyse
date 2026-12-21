@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'admin_painel/painel_admin.dart';
 import 'app_base.dart';
+import 'auth/login_page.dart';
 import 'cliente/cliente_app.dart';
 import 'core/link_salao.dart';
 import 'core/perfil.dart';
@@ -13,8 +14,8 @@ import 'core/widgets.dart' show Carregando;
 import 'firebase_options.dart';
 import 'pro/pro_app.dart';
 
-/// Blyse — app único: abertura com o logo, depois o menu
-/// Salão / Profissional / Cliente, e cada um entra na sua área.
+/// Blyse — app único: abertura com o logo, depois a tela de entrar/criar conta com os cartões
+/// Cliente / Estabelecimento / Profissional; daí em diante cada conta entra direto no seu perfil.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await carregarPerfil();
@@ -60,10 +61,15 @@ class _AppUnicoState extends State<AppUnico> {
 }
 
 
-/// Sem perfil aberto: se já há uma conta logada (e a pessoa não pediu "Trocar perfil"), abre direto
-/// o perfil escolhido no cadastro; senão, mostra a escolha Cliente / Profissional & Salão.
+/// Sem perfil aberto: sem login mostra a tela de entrar/criar conta com os cartões
+/// Cliente / Estabelecimento / Profissional; logado, abre o perfil escolhido nos cartões ou o gravado na conta.
+/// "Trocar perfil" (menu) mostra a escolha de perfis.
 class _EntradaAutomatica extends StatelessWidget {
   const _EntradaAutomatica();
+
+  void _usar(Perfil p) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (perfilAtual.value == null) escolherPerfil(p);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -72,17 +78,28 @@ class _EntradaAutomatica extends StatelessWidget {
       builder: (context, s) {
         if (s.connectionState == ConnectionState.waiting) return const Carregando();
         final u = s.data;
-        if (u == null || u.isAnonymous || escolhaManualPerfil) return const EscolhaPerfilPage();
+        if (u == null) return const LoginPage(pro: false, unificado: true);
+        if (escolhaManualPerfil) return const EscolhaPerfilPage();
+        final pedido = perfilPedidoNoLogin;
+        if (pedido != null) {
+          perfilPedidoNoLogin = null;
+          _usar(pedido);
+          return const Carregando();
+        }
+        // demonstração (login anônimo): abre o salão de exemplo
+        if (u.isAnonymous) {
+          _usar(Perfil.barbearia);
+          return const Carregando();
+        }
         return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          key: ValueKey(u.uid),
           future: usersRef.doc(u.uid).get(),
           builder: (context, d) {
             if (d.hasError) return const EscolhaPerfilPage();
             if (!d.hasData) return const Carregando();
             final perfil = perfilDaConta(d.data!.data() ?? const {});
             if (perfil == null) return const EscolhaPerfilPage();
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (perfilAtual.value == null && !escolhaManualPerfil) escolherPerfil(perfil);
-            });
+            _usar(perfil);
             return const Carregando();
           },
         );

@@ -893,7 +893,7 @@ try {
   await rolarFim(p);
   await toque(p, 'Trocar perfil', { semRolar: true, espera: 3000 });
   confere('Troca de perfil: abre a escolha "Escolha o seu perfil para acessar?"', await tem(p, /Escolha o seu perfil para acessar/, 8));
-  confere('Escolha de perfil: "Cliente" e "Profissional & Salão"', await tem(p, /^Cliente/, 2) && await tem(p, /^Profissional & Salão/, 2));
+  confere('Escolha de perfil: "Cliente", "Estabelecimento" e "Profissional"', await tem(p, /^Cliente/, 2) && await tem(p, /^Estabelecimento/, 2) && await tem(p, /^Profissional/, 2));
   await foto(p, 'troca-escolha');
   await toque(p, 'Cliente Quero', { espera: 6000 }); // sem pergunta de confirmação
   confere('Troca de perfil: salão → cliente entra na área do cliente', await tem(p, /Toque no preço|Olá/, 10) && !(await tem(p, /Escolha o seu perfil para acessar/, 1)) && !(await tem(p, /^Caixa$/, 1)));
@@ -903,7 +903,7 @@ try {
   await rolarFim(p);
   await toque(p, 'Trocar perfil', { semRolar: true, espera: 3000 });
   confere('Troca de perfil: do cliente abre a escolha de novo', await tem(p, /Escolha o seu perfil para acessar/, 8));
-  await toque(p, 'Profissional & Salão', { espera: 7000 });
+  await toque(p, 'Estabelecimento', { espera: 7000 });
   confere('Troca de perfil: cliente → salão volta para o Início', await tem(p, /Movimento de hoje|Agenda de /, 10) && !(await tem(p, /Escolha o seu perfil para acessar|Toque no preço/, 1)));
   await foto(p, 'troca-virou-barbearia');
   await toque(p, 'Menu', { exato: true, ultimo: true, semRolar: true, espera: 2500 });
@@ -912,9 +912,13 @@ try {
   await toque(p, 'Sair', { exato: true, ultimo: true, semRolar: true, espera: 4000 });
   await escondeAviso(p); await espera(4000);
   confere('Sair: no site leva à página pública (troca a página, sem voltar para a área logada)', /saiu=1/.test(p.url()), p.url());
-  confere('Sair: sessão encerrada — volta para a escolha de perfil', await tem(p, /Escolha o seu perfil para acessar/, 8));
-  await toque(p, 'Cliente Quero', { espera: 4000 });
-  confere('Sair: escolhe Cliente e vai para a tela de entrar', await tem(p, /Entrando como|Criar conta|E-mail/, 8) && !(await tem(p, /Escolha o seu perfil para acessar/, 1)));
+  confere('Sair: sessão encerrada — volta para a tela de entrar com os cartões de perfil', await tem(p, /Escolha como você quer entrar/, 8));
+  confere('Tela de entrar: cartões Cliente, Estabelecimento e Profissional e botão do Google',
+    await tem(p, /^Cliente/, 2) && await tem(p, /^Estabelecimento/, 2) && await tem(p, /^Profissional/, 2) && await tem(p, /Continuar com Google/, 2));
+  await toque(p, 'Criar conta', { exato: true, espera: 2500 });
+  confere('Criar conta: pede para escolher o perfil antes dos campos', await tem(p, /Escolha como você vai usar o Blyse/, 6));
+  await toque(p, 'Cliente', { espera: 2500 });
+  confere('Criar conta: escolhendo Cliente aparecem os campos de cadastro', await tem(p, /Seu nome/, 6) && await tem(p, /Telefone/, 2));
   await foto(p, 'troca-sair-cliente-login');
   await p.close();
 } catch (e) { confere('Troca de perfil sem erros', false, e.stack); }
