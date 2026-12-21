@@ -51,7 +51,22 @@ class LoginPage extends StatefulWidget {
   final bool podeTrocarPerfil; // app único: mostra "Trocar perfil"
   /// Tela de entrada do app único: cartões Cliente / Estabelecimento / Profissional nas duas abas.
   final bool unificado;
-  const LoginPage({super.key, required this.pro, this.barbeiro = false, this.podeTrocarPerfil = false, this.unificado = false});
+  /// Abre direto na aba "Criar conta" (vindo do "Criar conta" das boas-vindas).
+  final bool iniciarCadastro;
+  /// Cartão já escolhido ao abrir ('cliente', 'estabelecimento' ou 'profissional').
+  final String? tipoInicial;
+  /// Volta para as boas-vindas (seta no topo).
+  final VoidCallback? aoVoltar;
+  const LoginPage({
+    super.key,
+    required this.pro,
+    this.barbeiro = false,
+    this.podeTrocarPerfil = false,
+    this.unificado = false,
+    this.iniciarCadastro = false,
+    this.tipoInicial,
+    this.aoVoltar,
+  });
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
@@ -63,12 +78,12 @@ class _LoginPageState extends State<LoginPage> {
   final _tel = TextEditingController();
   final _email = TextEditingController();
   final _senha = TextEditingController();
-  bool _cadastro = false;
+  late bool _cadastro = widget.iniciarCadastro;
   bool _ocupado = false;
   // cadastro sem os cartões (perfil já aberto): tem salão/espaço próprio ou é profissional?
   bool _souProfissionalSeg = false;
   // tela unificada: 'cliente', 'estabelecimento' ou 'profissional' (null = ainda não escolheu)
-  String? _tipo;
+  late String? _tipo = widget.tipoInicial;
 
   bool get _souProfissional => widget.unificado ? _tipo == 'profissional' : _souProfissionalSeg;
   /// Cadastro que cria salão (Estabelecimento).
@@ -597,6 +612,12 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ),
             ),
+            if (widget.aoVoltar != null)
+              Positioned(
+                left: 4,
+                top: 4,
+                child: IconButton(tooltip: 'Voltar', icon: Icon(Icons.arrow_back, color: textoApp), onPressed: _ocupado ? null : widget.aoVoltar),
+              ),
             if (mostraDemo)
               Positioned(
                 right: 8,

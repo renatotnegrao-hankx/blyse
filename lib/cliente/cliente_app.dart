@@ -23,6 +23,7 @@ import '../core/seletor_horario.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
 import 'cliente_visual.dart';
+import 'entrada_visual.dart';
 
 /// Marca o salão como favorita (ou tira dos favoritos) e avisa o salão
 /// (ela passa a ver o cliente em "Clientes").
@@ -86,7 +87,12 @@ class _ClienteGateState extends State<ClienteGate> {
       builder: (context, s) {
         if (s.connectionState == ConnectionState.waiting) return const Carregando();
         final user = s.data;
-        if (user == null) return LoginPage(pro: false, podeTrocarPerfil: widget.appUnico);
+        if (user == null) {
+          return PortaEntrada(
+            mostrarSalao: false,
+            login: (cadastro, tipo, voltar) => LoginPage(pro: false, podeTrocarPerfil: widget.appUnico, iniciarCadastro: cadastro, aoVoltar: voltar),
+          );
+        }
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: usersRef.doc(user.uid).snapshots(),
           builder: (context, us) {
@@ -139,7 +145,7 @@ class _AberturaLogoState extends State<AberturaLogo> {
     if (_pronto) return;
     _pronto = true;
     // carrega a imagem antes, para não "piscar"
-    final img = AssetImage(temaEscuro.value ? 'assets/logo_vertical_claro.png' : 'assets/logo_vertical.png');
+    const img = AssetImage('assets/logo_vertical_claro.png');
     precacheImage(img, context).whenComplete(() {
       Future.delayed(const Duration(milliseconds: 1200), () {
         if (mounted && !_terminou) {
@@ -151,16 +157,7 @@ class _AberturaLogoState extends State<AberturaLogo> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final largura = (MediaQuery.sizeOf(context).width * .72).clamp(200.0, 380.0);
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(gradient: LinearGradient(colors: gradMarca, begin: Alignment.topCenter, end: Alignment.bottomCenter)),
-        child: Center(child: LogoMarca(largura: largura)),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const AberturaBlyse();
 }
 
 /// Meus salões: favoritas no topo e busca/filtro para encontrar outras.
@@ -179,6 +176,23 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
   final _salaoPorId = <String, AppConfig>{};
   final _codigo = TextEditingController();
   bool _abrindo = false;
+  // Início no estilo Blyse: busca nos seus salões e serviços, categorias e serviços em destaque
+  String _busca = '';
+  String _grupo = '';
+  final _subsServ = <String, StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>{};
+  final _servPorBid = <String, List<Doc>>{};
+
+  void _acompanharServicos(Iterable<String> ids) {
+    for (final id in ids) {
+      if (id.isEmpty || _subsServ.containsKey(id)) continue;
+      _subsServ[id] = db.collection('barbearias').doc(id).collection('servicos').limit(40).snapshots().listen(
+        (q) {
+          if (mounted) setState(() => _servPorBid[id] = q.docs);
+        },
+        onError: (_) {},
+      );
+    }
+  }
 
   void _acompanharSaloes(Iterable<String> ids) {
     for (final id in ids) {
@@ -261,6 +275,9 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
       s.cancel();
     }
     for (final s in _subsSalao.values) {
+      s.cancel();
+    }
+    for (final s in _subsServ.values) {
       s.cancel();
     }
     _codigo.dispose();
@@ -490,6 +507,139 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
           if (str(u['bid']).isNotEmpty) str(u['bid']),
       }.toList();
 
+  /// Início da cliente (estilo Blyse): saudação, busca, destaque, categorias,
+  /// serviços em destaque dos seus salões, agendamentos e os seus salões.
+  Widget _inicio(List<AppConfig> conhecidas, Set<String> favoritas, List<Map<String, dynamic>> ultimos, Map<String, AppConfig> porId) {
+    final uid = auth.currentUser!.uid;
+    final nome = str(widget.dados['nome']).split(' ').first;
+    _acompanharServicos(conhecidas.map((b) => b.id).take(8));
+    final q = _busca.trim().toLowerCase();
+    bool servicoValido(Doc d) =>
+        d.data()['ativo'] != false && d.data()['agendavel'] != false && toDouble(d.data()['preco']) > 0 && str(d.data()['nome']).isNotEmpty;
+    bool casa(Doc d) => q.isEmpty || str(d.data()['nome']).toLowerCase().contains(q) || categoriaDe(d.data()).toLowerCase().contains(q);
+    final saloes = conhecidas
+        .where((b) =>
+            q.isEmpty ||
+            b.nome.toLowerCase().contains(q) ||
+            b.endereco.toLowerCase().contains(q) ||
+            (_servPorBid[b.id] ?? const <Doc>[]).any((d) => servicoValido(d) && casa(d)))
+        .toList()
+      ..sort((a, b) => (favoritas.contains(a.id) ? 0 : 1).compareTo(favoritas.contains(b.id) ? 0 : 1));
+    final destaques = <(AppConfig, Doc)>[
+      for (final b in conhecidas)
+        for (final d in _servPorBid[b.id] ?? const <Doc>[])
+          if (servicoValido(d) && casa(d) && (_grupo.isEmpty || grupoDoServico(categoriaDe(d.data())) == _grupo)) (b, d),
+    ];
+    if (destaques.length > 12) destaques.removeRange(12, destaques.length);
+
+    Widget titulo(String t, {VoidCallback? verTodos}) => Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 8),
+          child: Row(children: [
+            Expanded(child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: textoApp))),
+            if (verTodos != null)
+              TextButton(onPressed: verTodos, child: Text('Ver todos', style: TextStyle(color: douradoTexto, fontWeight: FontWeight.w700))),
+          ]),
+        );
+
+    return SafeArea(
+      bottom: false,
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 24), children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(nome.isEmpty ? 'Olá! 👋' : 'Olá, $nome! 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: textoApp)),
+                    const SizedBox(height: 2),
+                    Text('O que você deseja agendar hoje?', style: TextStyle(color: textoSuave, fontSize: 14.5)),
+                  ]),
+                ),
+                BotaoLembretes(uid: uid, dados: widget.dados),
+                const BotaoTrocarPerfilDestaque(),
+              ]),
+              const SizedBox(height: 14),
+              TextField(
+                onChanged: (v) => setState(() => _busca = v),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: superficie,
+                  hintText: 'Buscar serviço ou salão',
+                  suffixIcon: Icon(Icons.search, color: textoApp),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide(color: linhaCor)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(30), borderSide: BorderSide(color: linhaCor)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              const DestaqueBlyse(),
+              AvisosRespostas(uid: uid, todasBarbearias: true),
+              const SizedBox(height: 16),
+              Row(children: [
+                for (final (i, g) in gruposServico.indexed) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: TileGrupo(
+                      grupo: g,
+                      selecionado: _grupo == g.nome,
+                      onTap: () => setState(() => _grupo = _grupo == g.nome ? '' : g.nome),
+                    ),
+                  ),
+                ],
+              ]),
+              if (destaques.isNotEmpty) ...[
+                titulo(_grupo.isEmpty ? 'Serviços em destaque' : 'Serviços de $_grupo', verTodos: () => setState(() => _aba = 1)),
+                SizedBox(
+                  height: 178,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: destaques.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (c, i) {
+                      final (b, d) = destaques[i];
+                      return CartaoServicoDestaque(
+                        servico: d.data(),
+                        salao: b.nome,
+                        onTap: () => widget.aoAbrir(b.id, {'servicoId': d.id, 'aba': 1}),
+                      );
+                    },
+                  ),
+                ),
+              ] else if (_grupo.isNotEmpty && conhecidas.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Text('Seus salões ainda não têm serviços de $_grupo.', style: TextStyle(color: textoSuave)),
+                ),
+              _ultimos(ultimos, porId, favoritas),
+              if (saloes.isNotEmpty) ...[
+                titulo(saloes.length == 1 ? 'Meu salão' : 'Meus salões'),
+                for (final b in saloes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: CartaoSalaoCliente(
+                      cfg: b,
+                      favorito: favoritas.contains(b.id),
+                      onTap: () => widget.aoAbrir(b.id),
+                      onFavoritar: () => favoritar(b.id, widget.dados, !favoritas.contains(b.id)),
+                    ),
+                  ),
+              ] else if (q.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Text('Nada encontrado para "$_busca" nos seus salões.', textAlign: TextAlign.center, style: TextStyle(color: textoSuave)),
+                ),
+              const SizedBox(height: 4),
+              _adicionarSalao(destaque: conhecidas.isEmpty),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
   Widget _feed(List<AppConfig> conhecidas, Set<String> favoritas, List<Map<String, dynamic>> ultimos, Map<String, AppConfig> porId) {
     final nome = str(widget.dados['nome']).split(' ').first;
     final agendar = _aba == 1;
@@ -547,24 +697,17 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
     final favoritas = ((widget.dados['favoritas'] as List?) ?? const []).map((e) => str(e)).toSet();
     const titulos = ['Blyse', 'Agendar', 'Meus horários', 'Conversas', 'Meus pacotes', 'Meu perfil'];
     return Scaffold(
-      appBar: AppBar(
-        // Início: o mesmo logo do site (versão clara no tema escuro); nas outras abas, o nome da aba
-        toolbarHeight: _aba == 0 ? 96 : null,
-        title: _aba == 0
-            ? Image.asset(
-                Theme.of(context).brightness == Brightness.dark ? 'assets/logo_horizontal_claro.png' : 'assets/logo_horizontal.png',
-                height: 80,
-                fit: BoxFit.contain,
-                semanticLabel: 'Blyse',
-              )
-            : Text(titulos[_aba]),
-        // no Início o logo ocupa o espaço (lembretes e tema ficam no Perfil); "Trocar perfil" sempre visível
-        actions: [
-          if (_aba != 0 && auth.currentUser != null) BotaoLembretes(uid: auth.currentUser!.uid, dados: widget.dados),
-          if (_aba != 0) const BotaoTema(),
-          const BotaoTrocarPerfilDestaque(),
-        ],
-      ),
+      // Início sem barra no topo (saudação, lembretes e troca de perfil ficam no próprio início)
+      appBar: _aba == 0
+          ? null
+          : AppBar(
+              title: Text(titulos[_aba]),
+              actions: [
+                if (auth.currentUser != null) BotaoLembretes(uid: auth.currentUser!.uid, dados: widget.dados),
+                const BotaoTema(),
+                const BotaoTrocarPerfilDestaque(),
+              ],
+            ),
       bottomNavigationBar: BarraCliente(aba: _aba, aoTocar: (i) => setState(() => _aba = i)),
       body: Builder(
         builder: (c) {
@@ -589,6 +732,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
                 MeusPacotesCliente(uid: auth.currentUser!.uid, barbearias: {for (final id in ids) id: porId[id]?.nome ?? ''}, mostrarVazio: true),
               ]),
             5 => _Perfil(uid: auth.currentUser!.uid, dados: widget.dados, barbearias: {for (final id in ids) id: porId[id]?.nome ?? ''}),
+            0 => _inicio(todas, favoritas, ultimos, porId),
             _ => _feed(todas, favoritas, ultimos, porId),
           };
         },

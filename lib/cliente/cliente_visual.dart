@@ -15,6 +15,7 @@ import '../core/util.dart';
 import '../core/widgets.dart';
 import '../orcamento/orc_cliente.dart';
 import 'cliente_app.dart';
+import 'entrada_visual.dart';
 
 const _icCategoria = <String, IconData>{
   'Cabelos': Icons.content_cut,
@@ -99,31 +100,6 @@ class InicioSalaoCliente extends StatefulWidget {
 class _InicioSalaoClienteState extends State<InicioSalaoCliente> {
   String _categoria = '';
   int _aba = 0; // 0 serviços, 1 profissionais, 2 sobre
-
-  Widget _banner() => Container(
-        height: 150,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(colors: [Color(0xFFFFE1EE), Color(0xFFFBC4DC)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
-        child: Stack(children: [
-          Positioned(
-            right: -6,
-            bottom: -10,
-            top: -4,
-            child: Opacity(opacity: .95, child: Image.asset('assets/orc/textura_ondulado.png', fit: BoxFit.cover, width: 132)),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 140, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('Cuide de você\nno Blyse', style: TextStyle(fontSize: 21, height: 1.12, fontWeight: FontWeight.w900, color: dourado)),
-              const SizedBox(height: 6),
-              Text('Beleza, estética e bem-estar em um só lugar.', style: TextStyle(fontSize: 12.5, color: textoMedio)),
-            ]),
-          ),
-        ]),
-      );
 
   Widget _categorias(List<String> cats) => SizedBox(
         height: 92,
@@ -334,7 +310,7 @@ class _InicioSalaoClienteState extends State<InicioSalaoCliente> {
                 Text(primeiro.isEmpty ? 'Olá!' : 'Olá, $primeiro!', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: textoApp)),
                 Text('O que você deseja agendar hoje?', style: TextStyle(color: textoSuave, fontSize: 14.5)),
                 const SizedBox(height: 14),
-                _banner(),
+                const DestaqueBlyse(),
                 AvisosRespostas(uid: widget.uid),
                 BotaoOrcamento(uid: widget.uid),
                 if (cats.length > 1) ...[
@@ -350,6 +326,183 @@ class _InicioSalaoClienteState extends State<InicioSalaoCliente> {
           ),
         ]);
       },
+    );
+  }
+}
+
+/// Grupos do início da cliente (Beleza / Estética / Bem-estar) a partir da categoria do serviço.
+class GrupoServico {
+  final String nome;
+  final IconData icone;
+  final Color fundo;
+  const GrupoServico(this.nome, this.icone, this.fundo);
+}
+
+const gruposServico = [
+  GrupoServico('Beleza', Icons.content_cut, Color(0xFFFFE3EF)),
+  GrupoServico('Estética', Icons.local_florist_outlined, Color(0xFFF1E4FF)),
+  GrupoServico('Bem-estar', Icons.self_improvement, Color(0xFFDFF5F1)),
+];
+
+String grupoDoServico(String categoria) {
+  final c = categoria.toLowerCase();
+  if (c.contains('estét') || c.contains('estet') || c.contains('depila') || c.contains('limpeza de pele')) return 'Estética';
+  if (c.contains('podolog') || c.contains('massag') || c.contains('bem-estar') || c.contains('bem estar') || c.contains('spa') ||
+      c.contains('terap') || c.contains('relax')) {
+    return 'Bem-estar';
+  }
+  return 'Beleza';
+}
+
+/// Cartão de categoria do início (ícone sobre fundo pastel).
+class TileGrupo extends StatelessWidget {
+  final GrupoServico grupo;
+  final bool selecionado;
+  final VoidCallback onTap;
+  const TileGrupo({super.key, required this.grupo, required this.selecionado, required this.onTap});
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: selecionado,
+        label: 'Serviços de ${grupo.nome}',
+        excludeSemantics: true,
+        child: Material(
+          color: grupo.fundo,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Container(
+              height: 92,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: selecionado ? dourado : Colors.transparent, width: 2),
+              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(grupo.icone, color: dourado, size: 32),
+                const SizedBox(height: 6),
+                Text(grupo.nome, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Color(0xFF8A0A4C))),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Serviço em destaque: foto (ou cor da categoria), nome, salão e preço.
+class CartaoServicoDestaque extends StatelessWidget {
+  final Map<String, dynamic> servico;
+  final String salao;
+  final VoidCallback onTap;
+  const CartaoServicoDestaque({super.key, required this.servico, required this.salao, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final foto = fotoDe(str(servico['fotoB64']));
+    final cat = categoriaDe(servico);
+    final g = gruposServico.firstWhere((x) => x.nome == grupoDoServico(cat));
+    return SizedBox(
+      width: 156,
+      child: Material(
+        color: superficie,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        elevation: 0,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: linhaCor)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 92,
+                child: foto != null
+                    ? Image.memory(foto, fit: BoxFit.cover, gaplessPlayback: true)
+                    : Container(
+                        color: g.fundo,
+                        alignment: Alignment.center,
+                        child: Icon(_icCategoria[cat] ?? g.icone, color: dourado, size: 38),
+                      ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(str(servico['nome']),
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, color: textoApp, fontSize: 14)),
+                  Text(salao, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: textoSuave, fontSize: 12)),
+                  const SizedBox(height: 2),
+                  Text(brl(toDouble(servico['preco'])), style: TextStyle(fontWeight: FontWeight.w900, color: douradoTexto, fontSize: 14.5)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cartão de um salão da cliente: capa (ou logo), nome, endereço, aberto/fechado e favorito.
+class CartaoSalaoCliente extends StatelessWidget {
+  final AppConfig cfg;
+  final bool favorito;
+  final VoidCallback onTap;
+  final VoidCallback onFavoritar;
+  const CartaoSalaoCliente({super.key, required this.cfg, required this.favorito, required this.onTap, required this.onFavoritar});
+  @override
+  Widget build(BuildContext context) {
+    final img = cfg.capa ?? cfg.logo;
+    final iniciais = cfg.nome.split(' ').where((x) => x.isNotEmpty).take(2).map((x) => x[0].toUpperCase()).join();
+    return Material(
+      color: superficie,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: linhaCor),
+            boxShadow: const [BoxShadow(color: Color(0x1276003F), blurRadius: 16, offset: Offset(0, 6))],
+          ),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(
+                width: 104,
+                height: 84,
+                child: img != null
+                    ? Image.memory(img, fit: BoxFit.cover, gaplessPlayback: true)
+                    : Container(
+                        decoration: BoxDecoration(gradient: LinearGradient(colors: [dourado, corSecundaria], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+                        alignment: Alignment.center,
+                        child: Text(iniciais, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26)),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(cfg.nome, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: textoApp)),
+                if (cfg.endereco.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Icon(Icons.location_on_outlined, size: 14, color: dourado),
+                    const SizedBox(width: 3),
+                    Expanded(child: Text(cfg.endereco, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: textoSuave, fontSize: 12.5))),
+                  ]),
+                ],
+                const SizedBox(height: 6),
+                SeloAberto(cfg: cfg),
+              ]),
+            ),
+            IconButton(
+              tooltip: favorito ? 'Tirar dos favoritos' : 'Favoritar',
+              onPressed: onFavoritar,
+              icon: Icon(favorito ? Icons.favorite : Icons.favorite_border, color: dourado),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 }

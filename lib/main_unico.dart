@@ -7,6 +7,7 @@ import 'admin_painel/painel_admin.dart';
 import 'app_base.dart';
 import 'auth/login_page.dart';
 import 'cliente/cliente_app.dart';
+import 'cliente/entrada_visual.dart';
 import 'core/link_salao.dart';
 import 'core/perfil.dart';
 import 'core/util.dart' show auth, usersRef;
@@ -78,7 +79,12 @@ class _EntradaAutomatica extends StatelessWidget {
       builder: (context, s) {
         if (s.connectionState == ConnectionState.waiting) return const Carregando();
         final u = s.data;
-        if (u == null) return const LoginPage(pro: false, unificado: true);
+        if (u == null) {
+          return PortaEntrada(
+            login: (cadastro, tipo, voltar) =>
+                LoginPage(pro: false, unificado: true, iniciarCadastro: cadastro, tipoInicial: tipo, aoVoltar: voltar),
+          );
+        }
         if (escolhaManualPerfil) return const EscolhaPerfilPage();
         final pedido = perfilPedidoNoLogin;
         if (pedido != null) {

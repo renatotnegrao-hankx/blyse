@@ -49,6 +49,7 @@ flutter:
     - assets/logo_vertical.png
     - assets/logo_vertical_claro.png
     - assets/orc/
+    - assets/entrada/
   fonts:
     - family: PlusJakartaSans
       fonts:
