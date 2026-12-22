@@ -3,15 +3,15 @@
 // Sem --aplicar só mostra o que mudaria.
 import { createRequire } from 'module';
 const require = createRequire(new URL('../../functions/package.json', import.meta.url));
-const admin = require('firebase-admin');
+// cliente do Firestore direto: aceita a credencial do GitHub (Workload Identity)
+const { Firestore } = require('@google-cloud/firestore');
 
 const [de, para, flag] = process.argv.slice(2);
 if (!de || !para) {
   console.error('Uso: node renomear_salao.mjs "<nome atual>" "<nome novo>" [--aplicar]');
   process.exit(2);
 }
-admin.initializeApp({ projectId: process.env.PROJETO || 'blyse-1eb55' });
-const db = admin.firestore();
+const db = new Firestore({ projectId: process.env.PROJETO || 'blyse-1eb55' });
 const norma = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
 const todos = await db.collection('barbearias').select('nome').get();
