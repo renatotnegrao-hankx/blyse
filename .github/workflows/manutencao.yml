@@ -1,0 +1,32 @@
+name: Manutenção (renomear salão)
+on:
+  workflow_dispatch:
+    inputs:
+      de: { description: 'Nome atual do salão', required: true }
+      para: { description: 'Nome novo', required: true }
+      aplicar: { description: 'Aplicar (sim) ou só mostrar (nao)', required: true, default: 'nao' }
+permissions:
+  contents: read
+  id-token: write
+env:
+  PROJETO: blyse-1eb55
+  WIF_PROVIDER: projects/691535421859/locations/global/workloadIdentityPools/github/providers/blyse-repo
+  WIF_SA: github-deploy@blyse-1eb55.iam.gserviceaccount.com
+jobs:
+  renomear:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+      - run: npm ci --prefix functions --omit=dev
+      - name: Renomear
+        env:
+          DE: ${{ inputs.de }}
+          PARA: ${{ inputs.para }}
+          APLICAR: ${{ inputs.aplicar }}
+        run: node tool/manutencao/renomear_salao.mjs "$DE" "$PARA" $([ "$APLICAR" = "sim" ] && echo --aplicar)
