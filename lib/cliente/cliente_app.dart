@@ -551,7 +551,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(nome.isEmpty ? 'Olá! 👋' : 'Olá, $nome! 👋', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: textoApp)),
+                    Text(nome.isEmpty ? 'Olá!' : 'Olá, $nome!', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: textoApp)),
                     const SizedBox(height: 2),
                     Text('O que você deseja agendar hoje?', style: TextStyle(color: textoSuave, fontSize: 14.5)),
                   ]),
@@ -576,11 +576,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
               ),
               const SizedBox(height: 14),
               const DestaqueBlyse(),
-              OrcamentoNoInicio(
-                uid: uid,
-                saloes: [for (final b in conhecidas.take(8)) (id: b.id, nome: b.nome)],
-                servicos: _servPorBid,
-              ),
+              OrcamentoNoInicio(uid: uid, saloes: [for (final b in conhecidas.take(8)) (id: b.id, nome: b.nome)]),
               AvisosRespostas(uid: uid, todasBarbearias: true),
               const SizedBox(height: 16),
               Row(children: [

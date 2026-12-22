@@ -257,7 +257,7 @@ jobs:
       - name: Liberar as funções chamadas pelo app
         if: steps.seg.outputs.ok == 'true'
         run: |
-          for f in mpiniciarconexao mpoauthretorno mpdesconectar mpcriarpagamento mpconferirpagamento mpwebhook waIniciarConexao waconcluirconexao wadesconectar whatsappwebhook orccalcular orccriar orcreconfirmar orcvincularagendamento orcstatus orcnovaversao; do
+          for f in mpiniciarconexao mpoauthretorno mpdesconectar mpcriarpagamento mpconferirpagamento mpwebhook waIniciarConexao waconcluirconexao wadesconectar whatsappwebhook orccalcular orccriar orcreconfirmar orcvincularagendamento orcstatus orcnovaversao orcenviaremail; do
             svc=$(echo "$f" | tr '[:upper:]' '[:lower:]')
             gcloud run services add-iam-policy-binding "$svc" --region southamerica-east1 --project "$PROJETO" \
               --member=allUsers --role=roles/run.invoker --quiet >/dev/null 2>&1 && echo "ok $svc" || echo "::warning::não liberou $svc"

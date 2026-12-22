@@ -373,6 +373,33 @@ class ResultadoOrcamentoPage extends StatefulWidget {
 class _ResultadoOrcamentoPageState extends State<ResultadoOrcamentoPage> {
   bool _ocupado = false;
 
+  bool _enviandoEmail = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // orçamento recém-criado: já vai para o e-mail da cliente
+    if (widget.recemCriado) _email(silencioso: true);
+  }
+
+  Future<void> _email({bool silencioso = false}) async {
+    if (_enviandoEmail) return;
+    setState(() => _enviandoEmail = true);
+    try {
+      final r = await orcChamar('orcEnviarEmail', {'barbeariaId': widget.bid, 'orcamentoId': widget.oid});
+      if (!mounted) return;
+      if (r['enviado'] == true) {
+        aviso(context, 'Orçamento enviado para ${str(r['para'])}.');
+      } else if (!silencioso) {
+        aviso(context, str(r['motivo']).isEmpty ? 'Não foi possível enviar o e-mail agora.' : str(r['motivo']));
+      }
+    } catch (e) {
+      if (mounted && !silencioso) aviso(context, 'Não foi possível enviar o e-mail: $e');
+    } finally {
+      if (mounted) setState(() => _enviandoEmail = false);
+    }
+  }
+
   Future<void> _reconfirmar() async {
     setState(() => _ocupado = true);
     try {
@@ -488,6 +515,14 @@ class _ResultadoOrcamentoPageState extends State<ResultadoOrcamentoPage> {
                           ),
                         ),
                       ]),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _enviandoEmail ? null : () => _email(),
+                        icon: _enviandoEmail
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.email_outlined),
+                        label: const Text('RECEBER POR E-MAIL'),
+                      ),
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text('Este orçamento também fica guardado em "Meus orçamentos".',

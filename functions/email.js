@@ -214,6 +214,13 @@ exports.emailAgendamento = onDocumentWritten({ document: 'barbearias/{bid}/agend
   }
 });
 
+// E-mail livre (texto + HTML já montados), usado pelo orçamento inteligente.
+async function enviarLivre(para, assunto, texto, html, nomeRemetente) {
+  await transporte().sendMail({ from: { name: nomeRemetente || 'Blyse', address: SMTP_USER.value() }, to: para, subject: assunto, text: texto, html });
+}
+
 module.exports.enviarLembreteEmail = enviarLembreteEmail;
+module.exports.enviarLivre = enviarLivre;
+module.exports.escHtml = esc;
 module.exports.SEGREDOS_EMAIL = SEGREDOS_EMAIL;
 module.exports.emailConfigurado = configurado;

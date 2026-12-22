@@ -49,13 +49,12 @@ class BotaoOrcamento extends StatelessWidget {
   }
 }
 
-/// Orçamento inteligente no início da cliente: um cartão por salão que oferece o orçamento,
-/// com os serviços e os valores que o salão ou a profissional configurou.
+/// Banner do orçamento inteligente no início da cliente. Aparece quando algum salão da cliente
+/// oferece o orçamento on-line; ao tocar, abre os salões e profissionais que configuraram o orçamento.
 class OrcamentoNoInicio extends StatefulWidget {
   final String uid;
   final List<({String id, String nome})> saloes;
-  final Map<String, List<Doc>> servicos;
-  const OrcamentoNoInicio({super.key, required this.uid, required this.saloes, required this.servicos});
+  const OrcamentoNoInicio({super.key, required this.uid, required this.saloes});
   @override
   State<OrcamentoNoInicio> createState() => _OrcamentoNoInicioState();
 }
@@ -63,132 +62,201 @@ class OrcamentoNoInicio extends StatefulWidget {
 class _OrcamentoNoInicioState extends State<OrcamentoNoInicio> {
   // um stream por salão, guardado para não piscar a cada atualização do início
   final _configs = <String, Stream<OrcConfig>>{};
+  final _ativos = <String>{};
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // escuta a configuração de cada salão (não desenha nada; só marca quem oferece o orçamento)
         for (final b in widget.saloes)
           StreamBuilder<OrcConfig>(
             stream: _configs.putIfAbsent(b.id, () => orcConfig(b.id)),
             builder: (c, s) {
-              if (s.data?.ativo != true) return const SizedBox.shrink();
-              final lista = (widget.servicos[b.id] ?? const <Doc>[])
-                  .where((d) => d.data()['ativo'] != false && mapa(d.data()['orcamento'])['online'] == true)
-                  .toList()
-                ..sort((x, y) => str(x.data()['nome']).compareTo(str(y.data()['nome'])));
-              return _CartaoOrcamento(uid: widget.uid, bid: b.id, salao: widget.saloes.length > 1 ? b.nome : '', servicos: lista);
+              final ativo = s.data?.ativo == true;
+              if (ativo != _ativos.contains(b.id)) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() => ativo ? _ativos.add(b.id) : _ativos.remove(b.id));
+                });
+              }
+              return const SizedBox.shrink();
             },
+          ),
+        if (_ativos.isNotEmpty)
+          BannerOrcamento(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => OrcamentoSaloesPage(uid: widget.uid, saloes: widget.saloes.where((b) => _ativos.contains(b.id)).toList()),
+              ),
+            ),
           ),
       ]);
 }
 
-class _CartaoOrcamento extends StatelessWidget {
-  final String uid, bid, salao;
-  final List<Doc> servicos;
-  const _CartaoOrcamento({required this.uid, required this.bid, required this.salao, required this.servicos});
-
+/// Banner "Orçamento inteligente": fotos dos tipos de cabelo e a chamada.
+class BannerOrcamento extends StatelessWidget {
+  final VoidCallback onTap;
+  const BannerOrcamento({super.key, required this.onTap});
   @override
   Widget build(BuildContext context) {
     const texturas = ['liso', 'ondulado', 'cacheado', 'crespo'];
-    final mostrar = servicos.take(5).toList();
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(colors: [dourado, corSecundaria], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        boxShadow: [BoxShadow(color: dourado.withValues(alpha: .25), blurRadius: 18, offset: const Offset(0, 8))],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [
-                Icon(Icons.auto_awesome, color: Colors.white, size: 20),
-                SizedBox(width: 6),
-                Flexible(child: Text('Orçamento inteligente', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18))),
-              ]),
-              if (salao.isNotEmpty) Text(salao, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              const Text('Escolha o serviço, mostre seu cabelo e receba o valor do salão.',
-                  style: TextStyle(color: Colors.white, fontSize: 13.5, height: 1.3)),
-            ]),
-          ),
-          const SizedBox(width: 8),
-          // fotos dos tipos de cabelo do simulador
-          SizedBox(
-            width: 88,
-            height: 52,
-            child: Stack(children: [
-              for (final (i, t) in texturas.indexed)
-                Positioned(
-                  left: i * 12.0,
-                  top: i.isEven ? 0 : 6,
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
-                    child: ClipOval(child: Image.asset('assets/orc/textura_$t.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter, excludeFromSemantics: true)),
-                  ),
-                ),
-            ]),
-          ),
-        ]),
-        if (mostrar.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-            child: Column(children: [
-              for (final (i, d) in mostrar.indexed) ...[
-                if (i > 0) Divider(height: 1, color: linhaCor),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(children: [
-                    Expanded(
-                      child: Text(str(d.data()['nome']),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF2A1621))),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(precoOrcamento(d.data()), style: TextStyle(fontWeight: FontWeight.w900, color: douradoTexto)),
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Semantics(
+        button: true,
+        label: 'Orçamento inteligente: descubra o valor do seu serviço',
+        excludeSemantics: true,
+        child: Material(
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Ink(
+              padding: const EdgeInsets.fromLTRB(18, 18, 14, 18),
+              decoration: BoxDecoration(gradient: LinearGradient(colors: [dourado, corSecundaria], begin: Alignment.topLeft, end: Alignment.bottomRight)),
+              child: Row(children: [
+                const Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Icon(Icons.auto_awesome, color: Colors.white, size: 20),
+                      SizedBox(width: 6),
+                      Flexible(child: Text('Orçamento inteligente', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18))),
+                    ]),
+                    SizedBox(height: 6),
+                    Text('Mostre seu cabelo e descubra o valor do serviço. Receba por e-mail e agende.',
+                        style: TextStyle(color: Colors.white, fontSize: 13.5, height: 1.3)),
+                    SizedBox(height: 10),
+                    Text('FAÇA SEU ORÇAMENTO  ›', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5)),
                   ]),
                 ),
-              ],
-              if (servicos.length > mostrar.length)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('e mais ${servicos.length - mostrar.length} serviço(s) no orçamento',
-                      style: const TextStyle(color: Color(0xFF7A6270), fontSize: 12.5)),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 92,
+                  height: 92,
+                  child: Stack(children: [
+                    for (final (i, t) in texturas.indexed)
+                      Positioned(
+                        left: (i % 2) * 40.0,
+                        top: (i ~/ 2) * 40.0,
+                        child: Container(
+                          width: 50,
+                          height: 50,
+                          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                          child: ClipOval(child: Image.asset('assets/orc/textura_$t.jpg', fit: BoxFit.cover, alignment: Alignment.topCenter)),
+                        ),
+                      ),
+                  ]),
                 ),
-            ]),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: douradoTexto,
-                minimumSize: const Size.fromHeight(48),
-                shape: const StadiumBorder(),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FacaOrcamentoPage(bid: bid, uid: uid))),
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('FAÇA SEU ORÇAMENTO'),
+              ]),
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton.outlined(
-            tooltip: 'Meus orçamentos',
-            style: IconButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), minimumSize: const Size(48, 48)),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MeusOrcamentosPage(bid: bid, uid: uid))),
-            icon: const Icon(Icons.request_quote_outlined),
-          ),
-        ]),
-      ]),
+        ),
+      ),
     );
   }
+}
+
+/// Salões e profissionais que oferecem o orçamento inteligente, com os valores configurados.
+class OrcamentoSaloesPage extends StatelessWidget {
+  final String uid;
+  final List<({String id, String nome})> saloes;
+  const OrcamentoSaloesPage({super.key, required this.uid, required this.saloes});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Orçamento inteligente')),
+        body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Escolha o salão ou a profissional. Você recebe o valor na hora, pode receber por e-mail e já agendar.',
+                    style: TextStyle(color: textoSuave, fontSize: 14)),
+                for (final b in saloes) _SalaoOrcamento(uid: uid, bid: b.id, nome: b.nome),
+              ]),
+            ),
+          ),
+        ]),
+      );
+}
+
+class _SalaoOrcamento extends StatelessWidget {
+  final String uid, bid, nome;
+  const _SalaoOrcamento({required this.uid, required this.bid, required this.nome});
+
+  void _abrir(BuildContext context, [String prof = '']) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => FacaOrcamentoPage(bid: bid, uid: uid, profissionalId: prof)));
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
+        future: Future.wait([orcCol(bid, 'servicos').get(), orcCol(bid, 'profissionais').orderBy('nome').get()]),
+        builder: (c, s) {
+          final servicos = (s.data?[0].docs ?? <Doc>[])
+              .where((d) => d.data()['ativo'] != false && mapa(d.data()['orcamento'])['online'] == true)
+              .toList()
+            ..sort((x, y) => str(x.data()['nome']).compareTo(str(y.data()['nome'])));
+          final profs = (s.data?[1].docs ?? <Doc>[]).where((d) => d.data()['ativo'] != false).toList();
+          return Card(
+            margin: const EdgeInsets.only(top: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: linhaCor)),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Icon(Icons.storefront_outlined, color: dourado),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(nome, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: textoApp))),
+                ]),
+                if (!s.hasData)
+                  const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()))
+                else ...[
+                  for (final d in servicos.take(6))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(children: [
+                        Expanded(child: Text(str(d.data()['nome']), style: TextStyle(color: textoApp))),
+                        Text(precoOrcamento(d.data()), style: TextStyle(fontWeight: FontWeight.w900, color: douradoTexto)),
+                      ]),
+                    ),
+                  if (servicos.length > 6)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('e mais ${servicos.length - 6} serviço(s)', style: TextStyle(color: textoSuave, fontSize: 12.5)),
+                    ),
+                  if (profs.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text('Fazer com a profissional:', style: TextStyle(fontWeight: FontWeight.w700, color: textoMedio, fontSize: 13)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final p in profs)
+                        ActionChip(
+                          avatar: CircleAvatar(
+                            backgroundColor: dourado,
+                            child: Text(str(p.data()['nome']).isEmpty ? '?' : str(p.data()['nome'])[0].toUpperCase(),
+                                style: const TextStyle(color: Colors.white, fontSize: 12)),
+                          ),
+                          label: Text(str(p.data()['nome'])),
+                          onPressed: () => _abrir(context, p.id),
+                        ),
+                    ]),
+                  ],
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), shape: const StadiumBorder()),
+                    onPressed: () => _abrir(context),
+                    icon: const Icon(Icons.auto_awesome),
+                    label: const Text('FAÇA SEU ORÇAMENTO'),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MeusOrcamentosPage(bid: bid, uid: uid))),
+                    icon: const Icon(Icons.request_quote_outlined),
+                    label: const Text('Meus orçamentos neste salão'),
+                  ),
+                ],
+              ]),
+            ),
+          );
+        },
+      );
 }
 
 class _Dados {
@@ -198,7 +266,9 @@ class _Dados {
 
 class FacaOrcamentoPage extends StatefulWidget {
   final String bid, uid;
-  const FacaOrcamentoPage({super.key, required this.bid, required this.uid});
+  /// Profissional já escolhida (vindo da lista de salões e profissionais).
+  final String profissionalId;
+  const FacaOrcamentoPage({super.key, required this.bid, required this.uid, this.profissionalId = ''});
   @override
   State<FacaOrcamentoPage> createState() => _FacaOrcamentoPageState();
 }
@@ -218,7 +288,7 @@ class _FacaOrcamentoPageState extends State<FacaOrcamentoPage> {
       ));
 
   int _passo = 0;
-  String _prof = '';
+  late String _prof = widget.profissionalId;
   final List<String> _sel = [];
   final Map<String, dynamic> _carac = {};
   final Map<String, String> _quimica = {};

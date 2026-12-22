@@ -15,6 +15,7 @@ const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
 const { calcularOrcamento, ErroOrcamento } = require('./orcamento_motor');
+const email = require('./email');
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -174,6 +175,51 @@ exports.orcCriar = onCall({ region: REGIAO }, async (req) => {
   };
   await ref.set(doc);
   return { id: ref.id, ...r, status: doc.status, validoAte: doc.validoAte.toMillis() };
+});
+
+/** Envia o orçamento para o e-mail da cliente (só a dona do orçamento pede). */
+exports.orcEnviarEmail = onCall({ region: REGIAO, secrets: email.SEGREDOS_EMAIL }, async (req) => {
+  const uid = precisaLogin(req);
+  const { barbeariaId: bid, orcamentoId: oid } = req.data || {};
+  if (typeof bid !== 'string' || !bid || bid.includes('/') || typeof oid !== 'string' || !oid || oid.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Orçamento inválido.');
+  }
+  const snap = await db.doc(`barbearias/${bid}/orcamentos/${oid}`).get();
+  if (!snap.exists || snap.data().clienteUid !== uid) throw new HttpsError('not-found', 'Orçamento não encontrado.');
+  if (!email.emailConfigurado()) return { enviado: false, motivo: 'O envio de e-mails ainda não foi configurado no Blyse.' };
+  const o = snap.data();
+  const para = o.clienteEmail || req.auth.token.email || '';
+  if (!para) return { enviado: false, motivo: 'Sua conta não tem e-mail cadastrado.' };
+  const salaoSnap = await db.doc(`barbearias/${bid}`).get();
+  const nomeSalao = (salaoSnap.data() || {}).nome || 'Salão';
+  const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const faixa = (a, b) => (Number(a) === Number(b) ? brl(a) : `${brl(a)} a ${brl(b)}`);
+  const e = email.escHtml;
+  const itens = (o.calculo && o.calculo.itens) || [];
+  const validade = o.validoAte && o.validoAte.toDate ? o.validoAte.toDate().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
+  const total = faixa(o.totalMin, o.totalMax);
+  const situacao = o.precisaAvaliacao ? 'Precisa de avaliação presencial' : o.status === 'aprovado' ? 'Aprovado pelo salão' : 'Aguardando a aprovação do salão';
+  const link = `https://www.blyse.com.br/app/?s=${encodeURIComponent(bid)}`;
+  const linhasTxt = itens.map((i) => `- ${i.nome}: ${faixa(i.min, i.max)}`).join('\n');
+  const textoEmail = `Seu orçamento em ${nomeSalao}\n\n${linhasTxt}\n\nTotal: ${total}\nSituação: ${situacao}${validade ? `\nVálido até ${validade}` : ''}\n\nPara agendar, abra o Blyse: ${link}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#2a1621">
+  <div style="background:linear-gradient(135deg,#d4007a,#8a0a4c);color:#fff;border-radius:18px;padding:22px;text-align:center">
+    <div style="font-size:14px;opacity:.9">${e(nomeSalao)}</div>
+    <div style="font-size:20px;font-weight:800;margin-top:4px">SEU ORÇAMENTO</div>
+    <div style="font-size:26px;font-weight:800;margin-top:6px">${e(total)}</div>
+    <div style="font-size:13px;margin-top:6px">${e(situacao)}</div>
+  </div>
+  <table style="width:100%;border-collapse:collapse;margin-top:16px;font-size:15px">
+    ${itens.map((i) => `<tr><td style="padding:8px 0;border-bottom:1px solid #f1d7e5">${e(i.nome)}</td><td style="padding:8px 0;border-bottom:1px solid #f1d7e5;text-align:right;font-weight:700">${e(faixa(i.min, i.max))}</td></tr>`).join('')}
+  </table>
+  ${o.profissionalNome ? `<p style="margin:14px 0 0">Profissional: <b>${e(o.profissionalNome)}</b></p>` : ''}
+  ${validade ? `<p style="margin:6px 0 0;color:#7a6270">Válido até ${e(validade)}.</p>` : ''}
+  <p style="text-align:center;margin:22px 0"><a href="${link}" style="background:#d4007a;color:#fff;text-decoration:none;padding:13px 26px;border-radius:30px;font-weight:700">Agendar pelo Blyse</a></p>
+  <p style="font-size:12px;color:#9a8592;text-align:center">O orçamento também fica guardado no app, em "Meus orçamentos".</p>
+</div>`;
+  await email.enviarLivre(para, `Seu orçamento — ${nomeSalao}`, textoEmail, html, nomeSalao);
+  await snap.ref.update({ emailEnviadoEm: FieldValue.serverTimestamp() });
+  return { enviado: true, para };
 });
 
 /** Orçamento vencido: recalcula com os preços de hoje (nova versão, preserva a anterior). */

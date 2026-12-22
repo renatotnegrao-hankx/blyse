@@ -99,8 +99,8 @@ class BoasVindasPage extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Center(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset('assets/logo_vertical.png', width: 88, height: 88, fit: BoxFit.cover, semanticLabel: 'Blyse'),
+                      borderRadius: BorderRadius.circular(28),
+                      child: Image.asset('assets/logo_vertical.png', width: 128, height: 128, fit: BoxFit.cover, semanticLabel: 'Blyse'),
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -203,7 +203,7 @@ class DestaqueBlyse extends StatelessWidget {
   const DestaqueBlyse({super.key});
   @override
   Widget build(BuildContext context) => Container(
-        height: 150,
+        height: 300,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
@@ -214,7 +214,7 @@ class DestaqueBlyse extends StatelessWidget {
             right: 0,
             bottom: 0,
             top: 0,
-            width: 150,
+            width: 210,
             child: ShaderMask(
               // a foto entra suavemente a partir do texto
               shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black], stops: [0, .35]).createShader(r),
@@ -223,11 +223,11 @@ class DestaqueBlyse extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 140, 14),
+            padding: const EdgeInsets.fromLTRB(20, 20, 160, 20),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('Cuide de você\nno Blyse', style: TextStyle(fontSize: 21, height: 1.12, fontWeight: FontWeight.w900, color: dourado)),
-              const SizedBox(height: 6),
-              const Text('Beleza, estética e bem-estar em um só lugar.', style: TextStyle(fontSize: 12.5, color: Color(0xFF5B4A55))),
+              Text('Cuide de você\nno Blyse', style: TextStyle(fontSize: 28, height: 1.1, fontWeight: FontWeight.w900, color: dourado)),
+              const SizedBox(height: 10),
+              const Text('Beleza, estética e bem-estar em um só lugar.', style: TextStyle(fontSize: 14.5, height: 1.35, color: Color(0xFF5B4A55))),
             ]),
           ),
         ]),
