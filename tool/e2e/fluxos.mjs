@@ -109,6 +109,18 @@ async function tem(p, re, tentativas = 12) {
   }
   return false;
 }
+// Clica no último elemento com exatamente esse texto, pelo nó de acessibilidade do Flutter
+// (não depende da posição: serve para botões de janelas que ainda estão animando).
+async function cliqueSemantico(p, texto) {
+  await semantica(p);
+  return p.evaluate((t) => {
+    const els = [...document.querySelectorAll('flt-semantics, [role]')].filter((e) => (e.getAttribute('aria-label') || e.innerText || '').trim() === t);
+    if (!els.length) return false;
+    els[els.length - 1].click();
+    return true;
+  }, texto);
+}
+
 async function toque(p, texto, opc = {}) {
   let achou = false;
   for (let tentativa = 0; tentativa < 6 && !achou; tentativa++) {
@@ -433,11 +445,14 @@ async function fecharOsUI(p, numero, depois = 5000) {
   await toque(p, 'Fechar comanda', { exato: true, espera: 1500 });
   // a janela de fechar só abre depois de conferir os créditos de pacote: espera por ela antes de confirmar
   await tem(p, new RegExp(`Fechar comanda nº ${numero}`), 12);
-  await p.evaluate(() => {
-    const els = [...document.querySelectorAll('flt-semantics')].filter((e) => (e.getAttribute('aria-label') || e.innerText || '').trim() === 'Fechar comanda');
-    const r = els[els.length - 1].getBoundingClientRect(); window.__alvo = [r.x + r.width / 2, r.y + r.height / 2];
-  });
-  const [x, y] = await p.evaluate(() => window.__alvo); await p.mouse.click(x, y); await espera(depois);
+  await espera(600);
+  // confirma na janela; se ela continuar aberta, tenta de novo
+  for (let i = 0; i < 3; i++) {
+    await cliqueSemantico(p, 'Fechar comanda');
+    await espera(1500);
+    if (!(await tem(p, new RegExp(`Fechar comanda nº ${numero}`), 1))) break;
+  }
+  await espera(depois);
 }
 try {
   await B.doc('BT/pacotes/PK1').set({ nome: '10 cortes', preco: 500, validadeDias: 90, ativo: true, itens: [{ servicoId: 'S1', nome: 'Corte', qtd: 10 }] });
@@ -560,8 +575,13 @@ try {
   const pc = await abrir('cliente');
   await entrar(pc, 'cliente@teste.com');
   await toque(pc, 'Salão Teste', { ultimo: true, espera: 4000 }); // o cartão do salão (os serviços em destaque também citam o salão)
-  if (await toque(pc, 'Comprar (pagar no salão)', { exato: true, ultimo: true, espera: 2000 })) {
-    await toque(pc, 'Comprar', { exato: true, ultimo: true, espera: 3000 });
+  await toque(pc, 'Comprar (pagar no salão)', { exato: true, ultimo: true, espera: 500 }); // rola até o pacote
+  if (await cliqueSemantico(pc, 'Comprar (pagar no salão)')) {
+    await espera(2000);
+    if (await tem(pc, /Comprar o pacote/, 6)) {
+      await cliqueSemantico(pc, 'Comprar');
+      await espera(3000);
+    }
   }
   const peds = (await db.collection('barbearias/BT/pacotes_vendidos').where('clienteUid', '==', uCli).get()).docs.filter((d) => d.data().status === 'pendente');
   confere('Pacote pelo app: cliente compra e o pedido fica "aguardando pagamento"', peds.length === 1 && peds[0].data().origem === 'app', String(peds.length));
