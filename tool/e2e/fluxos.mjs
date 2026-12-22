@@ -211,6 +211,7 @@ try {
   confere('O.S.: produto lançado e total atualizado (R$ 90,00)', await tem(p, /90,00/));
   await foto(p, 'os-com-produto');
   await toque(p, 'Fechar comanda', { exato: true, espera: 1500 });
+  await tem(p, /Fechar comanda nº/, 12); // espera a janela de fechar
   await foto(p, 'os-fechar-dialogo');
   confere('Fechar O.S. com Pix: mostra QR code com o valor (Pix de R$ 90,00) e copiar código', await tem(p, /Pix de R\$\s?90,00/) && await tem(p, /Copiar código/));
   const botoes = (await rotulos(p)).filter((x) => x === 'Fechar comanda');
@@ -430,6 +431,8 @@ async function fecharOsUI(p, numero, depois = 5000) {
   await toque(p, 'Comandas', { exato: true, ultimo: true, semRolar: true, espera: 2500 });
   await toque(p, `Comanda nº ${numero}`, { espera: 2500 });
   await toque(p, 'Fechar comanda', { exato: true, espera: 1500 });
+  // a janela de fechar só abre depois de conferir os créditos de pacote: espera por ela antes de confirmar
+  await tem(p, new RegExp(`Fechar comanda nº ${numero}`), 12);
   await p.evaluate(() => {
     const els = [...document.querySelectorAll('flt-semantics')].filter((e) => (e.getAttribute('aria-label') || e.innerText || '').trim() === 'Fechar comanda');
     const r = els[els.length - 1].getBoundingClientRect(); window.__alvo = [r.x + r.width / 2, r.y + r.height / 2];
@@ -534,11 +537,6 @@ try {
   await espera(1500);
   await fecharOsUI(p, 3010);
   const vem = (await B.doc('BT/pacotes_vendidos/VEMAIL').get()).data();
-  { // diagnóstico: como ficou a comanda e o que havia na tela
-    const osem = (await B.doc('BT/comandas/OSEM').get()).data() || {};
-    console.log('DIAG OSEM', JSON.stringify({ status: osem.status, total: osem.total, itens: osem.itens }));
-    console.log('DIAG TELA', JSON.stringify((await rotulos(p)).slice(0, 6)));
-  }
   const lem = (await B.doc('BT/lancamentos/os_OSEM').get()).data() || {};
   confere('Pacote: crédito achado pelo e-mail do cadastro é usado ao fechar (não cobra)', vem.itens[0].usados === 1 && lem.valor === 0, JSON.stringify({ usados: vem.itens[0].usados, valor: lem.valor }));
   confere('Pacote: uso pelo e-mail fica no histórico do pacote', (await B.doc('BT/pacote_movs/os_OSEM_1').get()).exists);
@@ -562,7 +560,7 @@ try {
   const pc = await abrir('cliente');
   await entrar(pc, 'cliente@teste.com');
   await toque(pc, 'Salão Teste', { ultimo: true, espera: 4000 }); // o cartão do salão (os serviços em destaque também citam o salão)
-  if (await toque(pc, 'Comprar (pagar no salão)', { espera: 2000 })) {
+  if (await toque(pc, 'Comprar (pagar no salão)', { exato: true, ultimo: true, espera: 2000 })) {
     await toque(pc, 'Comprar', { exato: true, ultimo: true, espera: 3000 });
   }
   const peds = (await db.collection('barbearias/BT/pacotes_vendidos').where('clienteUid', '==', uCli).get()).docs.filter((d) => d.data().status === 'pendente');
@@ -596,6 +594,7 @@ try {
   await foto(p, 'comanda-credito-pacote');
   // fechar a comanda: consome o crédito e gera a comissão da profissional + conta a pagar
   await toque(p, 'Fechar comanda', { exato: true, espera: 1500 });
+  await tem(p, /Fechar comanda nº/, 12); // espera a janela de fechar
   await p.evaluate(() => {
     const els = [...document.querySelectorAll('flt-semantics')].filter((e) => (e.getAttribute('aria-label') || e.innerText || '').trim() === 'Fechar comanda');
     const r = els[els.length - 1].getBoundingClientRect(); window.__alvo = [r.x + r.width / 2, r.y + r.height / 2];
