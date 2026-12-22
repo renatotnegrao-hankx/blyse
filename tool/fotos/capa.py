@@ -9,13 +9,15 @@ A = Image.open(loiras1).convert('RGB')
 B = Image.open(loiras2).convert('RGB')
 C = Image.open(morenas).convert('RGB')
 # (folha, caixa da foto sem a legenda, posição horizontal do rosto 0..1)
-fotos = [
+fotos = [  # 3 loiras, 3 negras e 2 morenas, alternadas
     (A, (949, 926, 1265, 1172), .52),   # loira de coque
-    (A, (333, 322, 627, 550), .52),     # loira ondulada
+    (C, (781, 355, 1012, 640), .5),     # negra, cabelo crespo
     (C, (1284, 664, 1527, 1012), .5),   # morena de coque
-    (A, (649, 627, 944, 850), .52),     # loira com volume
+    (A, (333, 322, 627, 550), .52),     # loira ondulada
+    (A, (965, 322, 1265, 552), .5),     # negra, crespo loiro
+    (C, (528, 355, 759, 640), .55),     # morena cacheada
     (B, (776, 14, 1009, 244), .55),     # loira de cabelo longo
-    (A, (523, 14, 755, 244), .5),       # loira na altura dos ombros
+    (C, (273, 664, 506, 1012), .5),     # negra, cachos volumosos
 ]
 for i, (im, (x0, y0, x1, y1), cx) in enumerate(fotos, 1):
     f = im.crop((x0, y0, x1, y1))

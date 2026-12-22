@@ -234,7 +234,7 @@ class DestaqueBlyse extends StatelessWidget {
       );
 }
 
-/// Fotos da capa (modelos geradas com IA, a maioria loiras), trocando suavemente a cada 4 segundos.
+/// Fotos da capa (modelos geradas com IA: 3 loiras, 3 negras e 2 morenas), trocando suavemente a cada 4 segundos.
 const fotosCapa = [
   'assets/entrada/capa_1.jpg',
   'assets/entrada/capa_2.jpg',
@@ -242,6 +242,8 @@ const fotosCapa = [
   'assets/entrada/capa_4.jpg',
   'assets/entrada/capa_5.jpg',
   'assets/entrada/capa_6.jpg',
+  'assets/entrada/capa_7.jpg',
+  'assets/entrada/capa_8.jpg',
 ];
 
 class FotoCapa extends StatefulWidget {
