@@ -84,7 +84,9 @@ service cloud.firestore {
       allow update: if logado() && request.auth.uid == uid && (
         // dados pessoais e barbearia favorita
         (soMuda(['nome', 'telefone', 'barbeariaFavorita', 'favoritas', 'ultimos', 'fcmTokens', 'lembretes',
-                 'lembretesEmail', 'lembretesPush', 'emailConfirmacao', 'perfil'])
+                 'lembretesEmail', 'lembretesPush', 'emailConfirmacao', 'perfil', 'foto'])
+            // foto do perfil: JPEG pequeno em base64 (ou vazia para tirar)
+            && (!('foto' in request.resource.data) || (request.resource.data.foto is string && request.resource.data.foto.size() < 300000))
             // perfil escolhido no cadastro (abre direto nele a cada login)
             && (!('perfil' in request.resource.data) || request.resource.data.perfil in ['cliente', 'barbearia', 'barbeiro'])
             && (!('ultimos' in request.resource.data) || request.resource.data.ultimos.size() <= 10)

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../auth/login_page.dart';
@@ -511,7 +513,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
   /// serviços em destaque dos seus salões, agendamentos e os seus salões.
   Widget _inicio(List<AppConfig> conhecidas, Set<String> favoritas, List<Map<String, dynamic>> ultimos, Map<String, AppConfig> porId) {
     final uid = auth.currentUser!.uid;
-    final nome = str(widget.dados['nome']).split(' ').first;
+    final nome = (str(widget.dados['nome']).isNotEmpty ? str(widget.dados['nome']) : str(auth.currentUser?.displayName)).trim().split(' ').first;
     _acompanharServicos(conhecidas.map((b) => b.id).take(8));
     final q = _busca.trim().toLowerCase();
     bool servicoValido(Doc d) =>
@@ -548,7 +550,11 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: GestureDetector(onTap: () => setState(() => _aba = 5), child: AvatarCliente(dados: widget.dados, raio: 26)),
+                ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(nome.isEmpty ? 'Olá!' : 'Olá, $nome!', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: textoApp)),
@@ -641,7 +647,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
   }
 
   Widget _feed(List<AppConfig> conhecidas, Set<String> favoritas, List<Map<String, dynamic>> ultimos, Map<String, AppConfig> porId) {
-    final nome = str(widget.dados['nome']).split(' ').first;
+    final nome = (str(widget.dados['nome']).isNotEmpty ? str(widget.dados['nome']) : str(auth.currentUser?.displayName)).trim().split(' ').first;
     final agendar = _aba == 1;
     final favs = conhecidas.where((b) => favoritas.contains(b.id)).toList();
     final outras = conhecidas.where((b) => !favoritas.contains(b.id)).toList();
@@ -1442,14 +1448,20 @@ class _Perfil extends StatelessWidget {
     final nome = TextEditingController(text: str(dados['nome']));
     final tel = TextEditingController(text: str(dados['telefone']));
     return ListView(padding: paddingFormulario(context), children: [
-      const ItemTema(),
-      Text(str(dados['email']), style: TextStyle(color: textoSuave)),
+      FotoPerfilCliente(uid: uid, dados: dados),
+      const SizedBox(height: 8),
+      Text(str(dados['email']), textAlign: TextAlign.center, style: TextStyle(color: textoSuave)),
       espaco,
-      TextField(controller: nome, textCapitalization: TextCapitalization.words, decoration: rotulo('Nome')),
+      TextField(
+        controller: nome,
+        textCapitalization: TextCapitalization.words,
+        decoration: rotulo('Seu nome').copyWith(helperText: 'Aparece no início do app: "Olá, seu nome!"'),
+      ),
       espaco,
       TextField(controller: tel, keyboardType: TextInputType.phone, decoration: rotulo('Telefone / WhatsApp')),
       espaco,
       ItemLembretes(uid: uid, dados: dados),
+      const ItemTema(),
       espaco,
       FilledButton(
         onPressed: () async {
@@ -1485,6 +1497,109 @@ class _Perfil extends StatelessWidget {
   }
 }
 
+
+/// Foto da cliente (guardada no cadastro dela, em tamanho pequeno). Toque para trocar ou tirar.
+class FotoPerfilCliente extends StatefulWidget {
+  final String uid;
+  final Map<String, dynamic> dados;
+  const FotoPerfilCliente({super.key, required this.uid, required this.dados});
+  @override
+  State<FotoPerfilCliente> createState() => _FotoPerfilClienteState();
+}
+
+class _FotoPerfilClienteState extends State<FotoPerfilCliente> {
+  bool _salvando = false;
+
+  Future<void> _escolher() async {
+    final temFoto = str(widget.dados['foto']).isNotEmpty;
+    final op = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Escolher da galeria'), onTap: () => Navigator.pop(c, 'galeria')),
+          ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Tirar uma foto'), onTap: () => Navigator.pop(c, 'camera')),
+          if (temFoto) ListTile(leading: const Icon(Icons.delete_outline), title: const Text('Tirar a foto'), onTap: () => Navigator.pop(c, 'tirar')),
+        ]),
+      ),
+    );
+    if (op == null || !mounted) return;
+    setState(() => _salvando = true);
+    try {
+      if (op == 'tirar') {
+        await usersRef.doc(widget.uid).update({'foto': ''});
+      } else {
+        final img = await ImagePicker().pickImage(
+          source: op == 'camera' ? ImageSource.camera : ImageSource.gallery,
+          maxWidth: 480,
+          maxHeight: 480,
+          imageQuality: 72,
+        );
+        if (img == null) return;
+        final b = await img.readAsBytes();
+        if (b.length > 210000) {
+          if (mounted) aviso(context, 'Essa foto ficou grande demais. Tente outra.');
+          return;
+        }
+        await usersRef.doc(widget.uid).update({'foto': base64Encode(b)});
+      }
+      if (mounted) aviso(context, op == 'tirar' ? 'Foto removida.' : 'Foto salva.');
+    } catch (e) {
+      if (mounted) aviso(context, 'Não foi possível salvar a foto: $e');
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Semantics(
+          button: true,
+          label: 'Trocar a foto do perfil',
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: _salvando ? null : _escolher,
+            child: Stack(clipBehavior: Clip.none, children: [
+              AvatarCliente(dados: widget.dados, raio: 52),
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: dourado,
+                  child: _salvando
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.photo_camera, color: Colors.white, size: 18),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Foto da cliente, ou a inicial do nome quando ela ainda não pôs foto.
+class AvatarCliente extends StatelessWidget {
+  final Map<String, dynamic> dados;
+  final double raio;
+  const AvatarCliente({super.key, required this.dados, this.raio = 22});
+  @override
+  Widget build(BuildContext context) {
+    final foto = str(dados['foto']);
+    final nome = str(dados['nome']).trim();
+    if (foto.isNotEmpty) {
+      try {
+        return CircleAvatar(radius: raio, backgroundImage: MemoryImage(base64Decode(foto)));
+      } catch (_) {}
+    }
+    return CircleAvatar(
+      radius: raio,
+      backgroundColor: dourado,
+      child: nome.isEmpty
+          ? Icon(Icons.person, color: Colors.white, size: raio)
+          : Text(nome[0].toUpperCase(), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: raio * .8)),
+    );
+  }
+}
 
 /// "Meus pacotes" do cliente: os pacotes de cada salão, ligados ao login do app e ao e-mail do cadastro,
 /// com os créditos comprados, usados e disponíveis por serviço, a validade e a situação.
