@@ -276,14 +276,14 @@ class AppConfig {
     return (trialAte?.isAfter(agora) ?? false) || (assinaturaAte?.isAfter(agora) ?? false);
   }
 
-  /// Atendente inteligente no WhatsApp: plano Premium (ou teste grátis em andamento). Mesma regra do servidor.
+  /// WhatsApp do salão + atendente inteligente: só na assinatura Premium + WhatsApp em dia
+  /// (teste grátis não inclui; o administrador pode liberar como cortesia). Mesma regra do servidor.
   bool get temAtendenteIA {
     final agora = DateTime.now();
     if (iaAdmin == 'desligada') return false;
     final paga = assinaturaAte?.isAfter(agora) ?? false;
     if (iaAdmin == 'liberada') return paga || (trialAte?.isAfter(agora) ?? false);
-    if (paga) return assinaturaPlano == 'premium_wa';
-    return trialAte?.isAfter(agora) ?? false;
+    return paga && assinaturaPlano == 'premium_wa';
   }
 
   /// Respostas da IA usadas no mês atual (o servidor conta).

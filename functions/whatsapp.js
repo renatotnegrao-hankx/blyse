@@ -84,7 +84,7 @@ async function exigirDono(uid, bid) {
   return b.data();
 }
 
-/** Premium + WhatsApp (ou teste grátis em andamento): o atendente inteligente pode responder.
+/** WhatsApp do salão + atendente inteligente: só na assinatura Premium + WhatsApp em dia (teste grátis não inclui).
  *  O administrador do sistema pode forçar: iaAdmin 'liberada' (cortesia em qualquer plano) ou 'desligada'. */
 function temAtendente(b) {
   const agora = Date.now();
@@ -92,8 +92,7 @@ function temAtendente(b) {
   const pago = b.assinaturaAte && b.assinaturaAte.toMillis() > agora;
   const teste = !!(b.trialAte && b.trialAte.toMillis() > agora);
   if (b.iaAdmin === 'liberada') return pago || teste;
-  if (pago) return b.assinaturaPlano === 'premium_wa';
-  return teste;
+  return !!pago && b.assinaturaPlano === 'premium_wa';
 }
 
 const LIMITE_RESPOSTAS_IA = 3000; // por salão, por mês (mesmo valor do app: limiteRespostasIA)
@@ -202,7 +201,8 @@ exports.waIniciarConexao = onCall({ region: REGIAO, secrets: SEGREDOS }, async (
   if (!APP_ID) throw new HttpsError('failed-precondition', 'A conexão com o WhatsApp ainda não foi configurada no Blyse.');
   if (!req.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta.');
   const bid = String(req.data?.barbeariaId || '');
-  await exigirDono(req.auth.uid, bid);
+  const salao = await exigirDono(req.auth.uid, bid);
+  if (!temAtendente(salao)) throw new HttpsError('failed-precondition', 'O WhatsApp do salão faz parte da assinatura Premium + WhatsApp.');
   const estado = crypto.randomBytes(24).toString('hex');
   await db.doc(`waEstados/${estado}`).set({ bid, uid: req.auth.uid, expira: Timestamp.fromMillis(Date.now() + 30 * 60000) });
   return { url: `${SITE}/whatsapp.html?s=${estado}` };

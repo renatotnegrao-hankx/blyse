@@ -313,8 +313,12 @@ class _ConfigPageState extends State<ConfigPage> {
       ]),
       const SizedBox(height: 20),
       if (pagamentoAppAtivo) ConfigPagamentoApp(cfg: cfg),
-      // WhatsApp: liberado para todos quando a Meta aprovar o app; antes disso, só nos salões com a IA "Liberada" no painel admin
-      if (whatsappAtivo || cfg.iaAdmin == 'liberada') ...[const SizedBox(height: 12), ConfigWhatsapp(cfg: cfg)],
+      // WhatsApp do salão + IA: só na assinatura Premium + WhatsApp (ou cortesia do administrador).
+      // Se já estiver conectado e o plano mudar, o cartão continua para o salão poder desconectar.
+      if (whatsappAtivo && (cfg.temAtendenteIA || cfg.whatsappConectado))
+        ...[const SizedBox(height: 12), ConfigWhatsapp(cfg: cfg)]
+      else if (whatsappAtivo)
+        ...[const SizedBox(height: 12), const WhatsappSoPremium()],
       const SizedBox(height: 24),
       FilledButton.icon(
         onPressed: _salvando ? null : _salvar,
