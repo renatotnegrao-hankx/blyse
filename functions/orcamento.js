@@ -41,22 +41,12 @@ async function salao(bid) {
   return { ref: b.ref, dados: d, ativa };
 }
 
-/** Dono do salão ou profissional vinculada (mesma regra do app). */
+/** Só o dono responde e agenda orçamentos (as profissionais consultam a agenda, bloqueiam horários e veem comissões). */
 async function equipe(req, bid) {
   const uid = precisaLogin(req);
   const s = await salao(bid);
   if (s.dados.donoUid === uid) return { ...s, quem: 'dono', nome: req.auth.token.name || req.auth.token.email || 'Salão' };
-  const email = (req.auth.token.email || '').toLowerCase();
-  if (email) {
-    const v = await db.doc(`vinculos/${email}/barbearias/${bid}`).get();
-    if (v.exists && v.data().ativo !== false && v.data().profissionalId) {
-      const p = await db.doc(`barbearias/${bid}/profissionais/${v.data().profissionalId}`).get();
-      if (p.exists && (p.data().email || '').toLowerCase() === email) {
-        return { ...s, quem: 'profissional', profissionalId: p.id, nome: p.data().nome || email };
-      }
-    }
-  }
-  throw new HttpsError('permission-denied', 'Só o salão e as profissionais dele podem fazer isso.');
+  throw new HttpsError('permission-denied', 'Só o salão pode fazer isso.');
 }
 
 async function configDe(bid) {

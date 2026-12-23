@@ -69,7 +69,7 @@ Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
 Menu **Orçamento inteligente** (salão) — abas: Orçamentos (indicadores, filtros, aprovar/recusar, nova versão,
 converter em agendamento), Serviços e preços (categoria, foto, tipo de cobrança, tabela por características editável
 em grade, adicionais, compatíveis/incompatíveis, avaliação, on-line, agendável), Simulador visual, Adicionais,
-Modelos, Configurações e Histórico de preços. A profissional vê os orçamentos pelo atalho **Orçamentos**.
+Modelos, Configurações e Histórico de preços. Só o salão responde os orçamentos.
 
 Cliente: botão **FAÇA SEU ORÇAMENTO** no início do salão (aparece só depois que o salão ativa em Configurações) →
 profissional/modelo → serviços → simulador → histórico químico → fotos → resultado desejado → revisão → cálculo.

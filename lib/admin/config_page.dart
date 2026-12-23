@@ -179,7 +179,7 @@ class _ConfigPageState extends State<ConfigPage> {
         child: SwitchListTile(
           secondary: const Icon(Icons.task_alt),
           title: const Text('Aceitar agendamentos automaticamente', style: TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: const Text('Ligado: o horário marcado pelo cliente já fica confirmado, sem esperar a profissional aceitar, '
+          subtitle: const Text('Ligado: o horário marcado pelo cliente já fica confirmado, sem você precisar aceitar, '
               'e o cliente recebe na hora a notificação e o e-mail de confirmação. '
               'Desligado: a profissional (ou o salão) aceita ou recusa cada pedido.'),
           value: cfg.aceiteAutomatico,
