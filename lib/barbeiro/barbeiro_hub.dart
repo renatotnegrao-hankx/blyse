@@ -17,7 +17,7 @@ import '../core/widgets.dart';
 import '../pro/agenda_equipe.dart' show estiloStatus, statusDe;
 import '../pro/barbeiro_app.dart' show BarbeiroShell;
 import '../pro/bloqueio_page.dart' show BloqueioAgendaPage;
-import '../pro/pro_app.dart' show barraAzul, abrirTelaAzul;
+import '../pro/pro_app.dart' show barraAzul;
 
 /// Conta da profissional (independente dos salões): barbeiros/{uid}.
 /// A área da profissional é grátis (o plano individual foi retirado em 23/12/2026).

@@ -121,6 +121,20 @@ async function cliqueSemantico(p, texto) {
   }, texto);
 }
 
+// Abre o salão pelo cartão da lista. Clique pela semântica: o cartão pode estar atrás do menu de baixo.
+async function abrirSalao(p, nome) {
+  await semantica(p);
+  const ok = await p.evaluate((n) => {
+    const els = [...document.querySelectorAll('flt-semantics, [role]')]
+      .filter((e) => new RegExp('^[A-Z]{1,2}\\n' + n + '\\n').test((e.getAttribute('aria-label') || e.innerText || '').trim()));
+    if (!els.length) return false;
+    els[els.length - 1].click();
+    return true;
+  }, nome);
+  await espera(4000);
+  return ok;
+}
+
 async function toque(p, texto, opc = {}) {
   let achou = false;
   for (let tentativa = 0; tentativa < 6 && !achou; tentativa++) {
@@ -574,7 +588,7 @@ try {
   // cliente pede o pacote pelo app
   const pc = await abrir('cliente');
   await entrar(pc, 'cliente@teste.com');
-  await toque(pc, 'Salão Teste', { ultimo: true, espera: 4000 }); // o cartão do salão (os serviços em destaque também citam o salão)
+  await abrirSalao(pc, 'Salão Teste'); // o cartão do salão (os serviços em destaque também citam o salão)
   await toque(pc, 'Comprar (pagar no salão)', { exato: true, ultimo: true, espera: 500 }); // rola até o pacote
   if (await cliqueSemantico(pc, 'Comprar (pagar no salão)')) {
     await espera(2000);
@@ -823,7 +837,7 @@ try {
   confere('Cliente: barra de menus visível já na lista de salões, sem a aba Atendimento', await tem(p, /Horários/) && await tem(p, /Pacotes/) && !(await tem(p, /^Atendimento$/, 1)));
   confere('Cliente: menu tem "Pacotes" (pacotes ativos e créditos)', await tem(p, /^Pacotes$/, 3));
   confere('Cliente: mostra se o salão está "Aberto agora" ou "Fechado agora"', await tem(p, /Aberto agora|Fechado agora/, 4));
-  if (await toque(p, 'Salão Teste', { ultimo: true, espera: 4000 })) {
+  if (await abrirSalao(p, 'Salão Teste')) {
     confere('Cliente: pacotes à venda em destaque com "Comprar (pagar no salão)"', await tem(p, /pacotes à venda/i, 6) && await tem(p, /Comprar \(pagar no salão\)/, 2) && await tem(p, /10 cortes/, 2));
     await foto(p, 'cliente-vitrine-pacotes');
   } else confere('Cliente: cartão do salão abre o salão', false);
