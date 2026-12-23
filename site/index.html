@@ -69,8 +69,9 @@ header{position:sticky;top:0;z-index:50;background:rgba(247,247,249,.88);backdro
 .perfil .quem{color:var(--mag);font-weight:700;font-size:14px;margin-bottom:12px}
 .perfil ul{list-style:none;display:grid;gap:8px;color:var(--medio)}
 .perfil li::before{content:'✓';color:var(--verde);font-weight:800;margin-right:8px}
-.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
-@media(max-width:900px){.planos{grid-template-columns:1fr}}
+.planos{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
+@media(max-width:1100px){.planos{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.planos{grid-template-columns:1fr}}
 .plano{background:#fff;border:1px solid var(--linha);border-radius:var(--r);padding:28px;display:flex;flex-direction:column;gap:10px}
 .plano.destaque{border:2px solid var(--mag);box-shadow:0 24px 50px -30px rgba(208,0,114,.5)}
 .plano .tag{align-self:flex-start;font-size:12px;font-weight:800;letter-spacing:.08em;color:#fff;background:var(--mag);padding:4px 10px;border-radius:99px}
@@ -234,12 +235,13 @@ figcaption{font-size:13.5px;color:var(--suave);text-align:center;margin-top:8px;
     <div class="centro">
       <span class="rotulo">Planos</span>
       <h2>30 dias grátis. Depois, o plano do seu tamanho.</h2>
-      <p class="sub">Todos os planos têm todas as funções; o que muda é o número de profissionais ativas. Para a cliente, é sempre grátis.</p>
+      <p class="sub">Todos os planos têm todas as funções de gestão; o que muda é o número de profissionais ativas. O Premium + WhatsApp inclui o atendente inteligente. Para a cliente, é sempre grátis.</p>
     </div>
     <div class="planos">
       <div class="plano"><h3>Starter</h3><div class="preco">R$ 29,90 <small>/mês</small></div><div style="color:var(--suave)">ou R$ 269,90 por ano</div><ul><li>1 profissional ativa</li><li>Agenda, comandas, caixa e estoque</li><li>Financeiro e fluxo de caixa</li></ul><a class="btn btn-linha" href="app/">Começar grátis</a></div>
       <div class="plano destaque"><span class="tag">MAIS ESCOLHIDO</span><h3>Pro</h3><div class="preco">R$ 49,90 <small>/mês</small></div><div style="color:var(--suave)">ou R$ 449,90 por ano</div><ul><li>Até 3 profissionais ativas</li><li>Comissões por profissional</li><li>Agenda da equipe em colunas</li></ul><a class="btn btn-mag" href="app/">Começar grátis</a></div>
       <div class="plano"><h3>Premium</h3><div class="preco">R$ 69,90 <small>/mês</small></div><div style="color:var(--suave)">ou R$ 699,90 por ano</div><ul><li>Até 10 profissionais ativas</li><li>Todas as funções do Pro</li><li>Ideal para salões maiores</li></ul><a class="btn btn-linha" href="app/">Começar grátis</a></div>
+      <div class="plano"><span class="tag">COM IA</span><h3>Premium + WhatsApp</h3><div class="preco">R$ 99,90 <small>/mês</small></div><div style="color:var(--suave)">ou R$ 899,90 por ano</div><ul><li>Tudo do Premium</li><li>Atendente inteligente no WhatsApp do salão</li><li>Responde, agenda, remarca e cancela sozinho</li><li>Até 3.000 respostas por mês</li></ul><a class="btn btn-linha" href="app/">Começar grátis</a></div>
     </div>
   </div>
 </section>

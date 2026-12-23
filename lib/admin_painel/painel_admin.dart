@@ -358,7 +358,7 @@ class _VisaoGeral extends StatelessWidget {
             }
             // plano da profissional
             final contasBarbeiro = sp.data?.docs ?? <Doc>[];
-            int barbAssin = 0, barbTeste = 0;
+            int barbAssin = 0;
             for (final d in contasBarbeiro) {
               final m = d.data();
               final ate = toDate(m['assinaturaAte']);
@@ -372,8 +372,6 @@ class _VisaoGeral extends StatelessWidget {
                 grupos[k] = (g.$1, g.$2, g.$3, g.$4 + 1, preco);
                 if (!cortesia) mrr += anual ? precoBarbeiroAnual / 12 : precoBarbeiroMensal;
                 if (m['assinaturaRenova'] == true) renova++;
-              } else if (toDate(m['trialAte'])?.isAfter(agora) ?? false) {
-                barbTeste++;
               }
             }
             final linhasPlanos = (grupos.values.toList()..sort((a, b) => '${a.$1}${a.$2}'.compareTo('${b.$1}${b.$2}')))
@@ -384,7 +382,7 @@ class _VisaoGeral extends StatelessWidget {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 _Kpi('Salões cadastrados', '${cfgs.length}', Icons.storefront, rodape: '$novas30 nos últimos 30 dias'),
                 _Kpi('Salões assinantes', '${ativas.length}', Icons.verified, cor: verdeOk, rodape: '$teste em teste • $vencidas sem assinatura'),
-                _Kpi('Profissionais (contas)', '${contasBarbeiro.length}', Icons.content_cut, rodape: '$barbAssin assinantes • $barbTeste em teste'),
+                _Kpi('Profissionais (contas)', '${contasBarbeiro.length}', Icons.content_cut, rodape: barbAssin == 0 ? 'área grátis' : 'área grátis • $barbAssin com assinatura antiga'),
                 const _KpiClientes(),
                 _Kpi('Receita recorrente mensal', brl(mrr), Icons.autorenew, cor: verdeOk, rodape: 'anuais divididos por 12; sem cortesias'),
                 _Kpi('Receita anual projetada', brl(mrr * 12), Icons.trending_up, rodape: 'antes da taxa do Google Play'),
@@ -489,9 +487,7 @@ class _Barbeiros extends StatelessWidget {
           String sit(Map<String, dynamic> m) {
             final ate = toDate(m['assinaturaAte']);
             if (ate?.isAfter(agora) ?? false) return 'Assinante (${str(m['assinaturaCiclo']).isEmpty ? 'mensal' : str(m['assinaturaCiclo'])}) até ${fmtData(ate!)}';
-            final t = toDate(m['trialAte']);
-            if (t?.isAfter(agora) ?? false) return 'Teste até ${fmtData(t!)}';
-            return 'Sem plano (usa grátis pelo salão)';
+            return 'Grátis';
           }
 
           final cab = ['Nome', 'E-mail', 'Situação', 'Desde'];
