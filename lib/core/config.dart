@@ -581,9 +581,9 @@ ThemeData temaBarber() {
 /// Para religar no futuro, basta trocar para true e gerar uma nova versão.
 const pagamentoAppAtivo = false;
 
-/// WhatsApp do salão + atendente inteligente (Empresa). Liga quando o app da Meta estiver configurado
-/// (chaves no servidor com tool/whatsapp/configurar.sh e a página site/whatsapp.html com o ID da configuração).
-const whatsappAtivo = false;
+/// WhatsApp do salão + atendente inteligente (Empresa › WhatsApp do salão), para todos os salões.
+/// App da Meta "Blyse" publicado e chaves no servidor (Secret Manager) em 23/12/2026.
+const whatsappAtivo = true;
 
 extension PagamentoAppConfig on AppConfig {
   /// O salão recebe pagamento antecipado pelo app agora?
