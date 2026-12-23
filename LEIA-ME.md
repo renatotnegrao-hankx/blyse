@@ -23,7 +23,7 @@ a **mesma versão no computador** (Flutter web em `/app`) e **o mesmo banco** no
   `barbearias/{id}` = salão, `profissionais`, `agendamentos`, `comandas`, `lancamentos`, `comissoes`, `fechamentos`,
   `pacotes`, `estoque_itens`, `vinculos/{email}`, `admins/{email}` etc. O nome das coleções não aparece para ninguém.
 - **Planos** (ajustáveis em `lib/core/planos.dart` e `functions/index.js`):
-  Starter R$ 29,90/mês ou R$ 269,90/ano (1 profissional), Pro R$ 49,90 ou R$ 449,90 (3), Premium R$ 99,90 ou R$ 899,90 (10). IDs na Play Console:
+  Starter R$ 29,90/mês ou R$ 269,90/ano (1 profissional), Pro R$ 49,90 ou R$ 449,90 (3), Premium R$ 69,90 ou R$ 699,90 (10). IDs na Play Console:
   `blyse_basic_mensal`, `blyse_basic_anual`, `blyse_standard_mensal`, `blyse_standard_anual`, `blyse_premium_mensal`,
   `blyse_premium_anual` (e `blyse_profissional_mensal/anual`).
 
