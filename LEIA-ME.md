@@ -58,8 +58,11 @@ Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
   e configurar as notificações em tempo real (tópico Pub/Sub `play-billing`).
 - **E-mails para clientes**: `tool/email/configurar.sh` (SMTP).
 - **Mercado Pago** (pagamento antecipado): `tool/mercadopago/configurar.sh` com o app Blyse no Mercado Pago.
-- **WhatsApp + atendente com IA**: criar o app **Blyse** na Meta, colocar o ID em `functions/whatsapp.js` e
-  `site/whatsapp.html` (`APP_ID`) e rodar `tool/whatsapp/configurar.sh`.
+- **WhatsApp + atendente com IA**: app **Blyse** criado na Meta (ID 1511696191069981, empresa Kidsbill Tecnologia Ltda,
+  verificada) e configuração do cadastro incorporado "Blyse WhatsApp" (ID 1068608529586799, token sem validade) já no código.
+  Falta: rodar `tool/whatsapp/configurar.sh` no Cloud Shell (chave secreta do app da Meta + chave da IA da Anthropic),
+  colar o webhook que ele mostra em Meta › WhatsApp › Configuração (campo `messages`) e pedir a análise do app
+  (permissões whatsapp_business_management e whatsapp_business_messaging) para conectar números de outros salões.
 
 ## Orçamento Inteligente + Simulador Visual de Cabelo
 

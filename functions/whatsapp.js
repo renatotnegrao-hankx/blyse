@@ -35,7 +35,7 @@ const SEGREDOS = [WA_APP_SECRET, WA_VERIFY_TOKEN, WA_TOKEN_KEY, ANTHROPIC_API_KE
 const REGIAO = 'southamerica-east1';
 // App do Blyse na Meta (developers.facebook.com). PENDENTE: criar o app "Blyse" na Meta e colocar o ID aqui
 // e em site/whatsapp.html. Enquanto estiver vazio, a conexão do WhatsApp responde "ainda não configurado".
-const APP_ID = '';
+const APP_ID = '1511696191069981'; // app Blyse na Meta (empresa Kidsbill Tecnologia Ltda)
 const GRAPH = 'https://graph.facebook.com/v23.0';
 const SITE = 'https://www.blyse.com.br';
 const MODELO_IA = 'claude-haiku-5-5';
