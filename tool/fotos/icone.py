@@ -37,7 +37,7 @@ fundo.save(f'{raiz}/assets/icone_fundo.png')
 play = fundo.convert('RGBA')
 g = round(N * 1.08)  # a borda brilhante encosta na beira; a loja corta os cantos
 play.alpha_composite(tile.resize((g, g), Image.LANCZOS), ((N - g) // 2, (N - g) // 2))
-play.convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{raiz}/site/play/icone-512.png')
+play.resize((512, 512), Image.LANCZOS).save(f'{raiz}/site/play/icone-512.png')  # PNG 32 bits (a Play exige)
 
 # 4) ícone adaptável do Android: só a palavra "Blyse" branca (com sombra suave) no centro
 a = np.asarray(tile.resize((N, N), Image.LANCZOS)).astype(float)
