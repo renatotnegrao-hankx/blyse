@@ -401,8 +401,17 @@ const FERRAMENTAS = [
   { name: 'meus_agendamentos', description: 'Próximos horários marcados por este cliente (com id).', input_schema: { type: 'object', properties: {} } },
   {
     name: 'cancelar_agendamento',
-    description: 'Cancela um horário deste cliente. Para remarcar: agende o novo horário e depois cancele o antigo.',
+    description: 'Cancela um horário deste cliente (só depois que ele confirmar que quer cancelar).',
     input_schema: { type: 'object', properties: { agendamento_id: { type: 'string' } }, required: ['agendamento_id'] },
+  },
+  {
+    name: 'remarcar_agendamento',
+    description: 'Troca um horário deste cliente para outro dia/hora (mesmo serviço; profissional opcional). Consulte horarios_livres antes e só use depois que o cliente confirmar o novo horário.',
+    input_schema: {
+      type: 'object',
+      properties: { agendamento_id: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-DD' }, hora: { type: 'string', description: 'HH:MM' }, barbeiro_id: { type: 'string' } },
+      required: ['agendamento_id', 'data', 'hora'],
+    },
   },
   { name: 'pacotes', description: 'Pacotes à venda no salão e os créditos que este cliente já tem.', input_schema: { type: 'object', properties: {} } },
   {
@@ -529,6 +538,7 @@ async function executar(bid, b, chatId, para, nome, e) {
     };
   }
   if (nome === 'cancelar_agendamento') return cancelar(bid, b, chatId, String(e.agendamento_id || ''));
+  if (nome === 'remarcar_agendamento') return remarcar(bid, b, chatId, para, e);
   if (nome === 'pacotes') {
     const [pk, vend] = await Promise.all([col(bid, 'pacotes').get(), col(bid, 'pacotes_vendidos').where('clienteTelefone', 'in', telefonesPossiveis(para)).get()]);
     return {
@@ -614,6 +624,27 @@ async function cancelar(bid, b, chatId, id) {
   for (const t of travasDe(d.profissionalId, d.data.toMillis(), d.fim.toMillis())) batch.delete(col(bid, 'travas').doc(t));
   await batch.commit();
   return { ok: true, cancelado: fmtQuando(d.data.toMillis()) };
+}
+
+/** Remarcar = marca o novo horário (com as mesmas travas) e só então cancela o antigo. */
+async function remarcar(bid, b, chatId, para, e) {
+  const id = String(e.agendamento_id || '');
+  if (!id) return { erro: 'Informe o id do agendamento (use meus_agendamentos).' };
+  const s = await col(bid, 'agendamentos').doc(id).get();
+  if (!s.exists || s.data().clienteUid !== chatId) return { erro: 'Agendamento não encontrado para este cliente.' };
+  const d = s.data();
+  if (!['agendado', 'confirmado'].includes(d.status || 'agendado')) return { erro: 'Esse agendamento já não está ativo.' };
+  const horas = Number(b.antecedenciaCancelHoras) || 0;
+  if (horas > 0 && d.data.toMillis() - Date.now() < horas * 3600000) {
+    return { erro: `Remarcação só com ${horas} hora(s) de antecedência. Chame o atendente se o cliente insistir.` };
+  }
+  const novo = await agendar(bid, b, chatId, para, {
+    servico_id: d.servicoId, barbeiro_id: e.barbeiro_id || d.profissionalId, data: e.data, hora: e.hora, nome_cliente: d.clienteNome,
+  });
+  if (!novo.ok) return novo;
+  const c = await cancelar(bid, b, chatId, id);
+  await col(bid, 'agendamentos').doc(id).update({ remarcadoPara: novo.id }).catch(() => {});
+  return { ok: true, antes: c.cancelado || fmtQuando(d.data.toMillis()), agora: novo.quando, servico: novo.servico, barbeiro: novo.barbeiro, situacao: novo.situacao };
 }
 
 // ---------- 4) o salão responde pelo Atendimento do app ----------
