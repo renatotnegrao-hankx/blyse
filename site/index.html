@@ -106,9 +106,27 @@ footer a:hover{color:var(--mag)}
 .galeria-cel img{border-radius:24px;width:200px;aspect-ratio:9/19.5;object-fit:cover;object-position:top;box-shadow:0 12px 30px rgba(118,0,63,.14);border:1px solid #f0e2ea}
 figcaption{font-size:13.5px;color:var(--suave);text-align:center;margin-top:8px;font-weight:600}
 @media(max-width:760px){.galeria-pc{grid-template-columns:1fr}}
+.faixa-app{background:linear-gradient(90deg,#B0005C,#D0007A 45%,#5A0670);color:#fff;font-size:14.5px;font-weight:700}
+.faixa-app .wrap{display:flex;align-items:center;justify-content:center;gap:14px;min-height:44px;flex-wrap:wrap;padding-top:6px;padding-bottom:6px;text-align:center}
+.faixa-app a{background:#fff;color:#B0005C;border-radius:999px;padding:6px 16px;font-weight:800;font-size:13.5px;white-space:nowrap}
+.faixa-app a:hover{background:#FDF0F6}
+.btn-play{background:#111;color:#fff;border-radius:14px;padding:10px 20px 10px 16px;gap:12px;text-align:left;line-height:1.1}
+.btn-play:hover{background:#000;transform:translateY(-1px)}
+.btn-play svg{width:26px;height:26px;flex:none}
+.btn-play small{display:block;font-size:11px;font-weight:600;opacity:.85;letter-spacing:.02em}
+.btn-play b{display:block;font-size:18px;font-weight:800}
+.nav .btn-app{background:#111;color:#fff}
+.nav .btn-app:hover{background:#000}
+@media(max-width:520px){.nav .btn-app{display:none}}
 </style>
 </head>
 <body>
+<div class="faixa-app">
+  <div class="wrap">
+    <span>📲 O app Blyse já está na Google Play</span>
+    <a href="https://play.google.com/store/apps/details?id=br.com.blyse.app" target="_blank" rel="noopener">Baixar agora</a>
+  </div>
+</div>
 <header>
   <div class="wrap nav">
     <a class="logo" href="./"><img src="logo-escuro.png" alt="Blyse"></a>
@@ -119,6 +137,7 @@ figcaption{font-size:13.5px;color:var(--suave);text-align:center;margin-top:8px;
       <a href="#planos">Planos</a>
       <a href="#duvidas">Dúvidas</a>
     </nav>
+    <a class="btn btn-app" href="https://play.google.com/store/apps/details?id=br.com.blyse.app" target="_blank" rel="noopener">Baixar o app</a>
     <a class="btn btn-mag" href="app/">Entrar</a>
   </div>
 </header>
@@ -132,9 +151,9 @@ figcaption{font-size:13.5px;color:var(--suave);text-align:center;margin-top:8px;
       <p class="lead">Agenda da equipe, link de agendamento para as suas clientes, comandas, caixa, comissões e financeiro — no celular e no computador, com os mesmos dados.</p>
       <div class="acoes">
         <a class="btn btn-mag" href="app/">Começar grátis</a>
-        <a class="btn btn-linha" href="#funcionalidades">Ver funcionalidades</a>
+        <a class="btn btn-play" href="https://play.google.com/store/apps/details?id=br.com.blyse.app" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M5 3.2v17.6c0 .7.8 1.1 1.4.7l14-8.8c.6-.4.6-1.2 0-1.5l-14-8.8C5.8 2 5 2.5 5 3.2z"/></svg><span><small>BAIXE NA</small><b>Google Play</b></span></a>
       </div>
-      <p class="nota">30 dias grátis, sem cartão. Para a cliente, é sempre grátis.</p>
+      <p class="nota">30 dias grátis, sem cartão. Para a cliente, é sempre grátis. Também funciona no navegador do computador.</p>
     </div>
     <div class="palco">
       <div class="tela-pc"><img src="img/desktop.png" alt="Início do Blyse no computador (salão de demonstração)"></div>
