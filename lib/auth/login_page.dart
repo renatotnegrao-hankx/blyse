@@ -489,13 +489,13 @@ class _LoginPageState extends State<LoginPage> {
                 : _tipo == 'profissional'
                     ? 'Trabalha num salão que usa o Blyse? Use o mesmo e-mail que o salão cadastrou para você.'
                     : _tipo == 'estabelecimento'
-                        ? '30 dias grátis. Depois, planos a partir de R\$ 19,90/mês.'
+                        ? '30 dias grátis. Depois, planos a partir de R\$ 29,90/mês.'
                         : 'Agende no seu salão favorito. Grátis.')
         : widget.barbeiro
             ? 'Use o mesmo e-mail que o dono do salão cadastrou para você. Seu acesso é grátis.'
             : _cadastro
                 ? (cadastroBarbearia
-                    ? '30 dias grátis. Depois, planos a partir de R\$ 19,90/mês.'
+                    ? '30 dias grátis. Depois, planos a partir de R\$ 29,90/mês.'
                     : 'Agende seu horário na seu salão favorito. Grátis.')
                 : null;
     final mostraDemo = (cadastroBarbearia || widget.unificado) && !_cadastro;

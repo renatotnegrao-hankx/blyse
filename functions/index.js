@@ -30,7 +30,7 @@ const PLANOS = {
   blyse_profissional_anual: { tipo: 'barbeiro', plano: 'barbeiro', ciclo: 'anual' },
 };
 const LIMITE_TESTE = 10;
-const NOME_PLANO = { basic: 'Basic', standard: 'Standard', premium: 'Premium', premium_wa: 'Premium + WhatsApp', barbeiro: 'Profissional' };
+const NOME_PLANO = { basic: 'Starter', standard: 'Pro', premium: 'Premium', premium_wa: 'Premium + WhatsApp', barbeiro: 'Profissional' };
 const EVENTOS = {
   1: 'Assinatura recuperada', 2: 'Renovação paga', 3: 'Assinatura cancelada (vale até o vencimento)', 4: 'Assinatura contratada',
   5: 'Pagamento recusado: assinatura suspensa', 6: 'Período de carência (pagamento pendente)', 7: 'Assinatura reativada',

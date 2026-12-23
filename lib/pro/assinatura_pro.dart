@@ -12,7 +12,7 @@ import '../core/planos.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
 
-/// Assinatura pelo Google Play: planos do salão (Basic, Standard, Premium) ou plano individual da profissional.
+/// Assinatura pelo Google Play: planos do salão (Starter, Pro, Premium) ou plano individual da profissional.
 /// O app NUNCA libera nada sozinho: grava o comprovante em compras/ e o servidor confere no Google Play.
 class AssinaturaProService {
   final bool barbeiro;
@@ -73,7 +73,7 @@ class AssinaturaProService {
   }
 }
 
-/// Planos do salão: Basic (1 profissional), Standard (até 3) e Premium (até 10), mensal ou anual.
+/// Planos do salão: Starter (1 profissional), Pro (até 3) e Premium (até 10), mensal ou anual.
 class AssinaturaProPage extends StatefulWidget {
   final AssinaturaProService servico;
   final bool bloqueado;
