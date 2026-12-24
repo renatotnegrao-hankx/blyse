@@ -61,8 +61,10 @@ Depois, rode de novo **Actions › Publicar Blyse › Run workflow**.
 - **WhatsApp + atendente com IA**: app **Blyse** criado na Meta (ID 1511696191069981, empresa Kidsbill Tecnologia Ltda,
   verificada) e configuração do cadastro incorporado "Blyse WhatsApp" (ID 1068608529586799, token sem validade) já no código.
   Falta: rodar `tool/whatsapp/configurar.sh` no Cloud Shell (chave secreta do app da Meta + chave da IA da Anthropic),
-  colar o webhook que ele mostra em Meta › WhatsApp › Configuração (campo `messages`) e pedir a análise do app
-  (permissões whatsapp_business_management e whatsapp_business_messaging) para conectar números de outros salões.
+  colar o webhook que ele mostra em Meta › WhatsApp › Configuração (campos `messages`,
+  `smb_message_echoes`, `smb_app_state_sync`, `history` e `account_update`) e pedir a análise do app
+  (permissões whatsapp_business_management e whatsapp_business_messaging) para conectar números de outros salões
+  e números que já estão no app WhatsApp Business (coexistência; sem isso a Meta mostra o erro 3441107).
 
 ## Orçamento Inteligente + Simulador Visual de Cabelo
 
