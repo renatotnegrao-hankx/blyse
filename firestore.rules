@@ -261,6 +261,13 @@ service cloud.firestore {
                     || (adminSistema() && soMuda(camposCobranca()));
       allow delete: if false;
 
+      // Dados sensíveis (CNPJ, razão social, Pix e conta de pagamento): só a equipe do salão lê.
+      match /restrito/{doc} {
+        allow read: if souDono(bid) || souBarbeiro(bid) || adminSistema();
+        allow write: if souDono(bid) && doc == 'dados'
+          && request.resource.data.keys().hasOnly(['cnpj', 'razaoSocial', 'chavePix', 'pixNome', 'pixCidade']);
+      }
+
       // Tokens do Mercado Pago da barbearia: ninguém lê pelo app (só o servidor)
       match /privado/{doc} { allow read, write: if false; }
 

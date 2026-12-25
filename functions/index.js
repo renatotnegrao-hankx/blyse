@@ -334,6 +334,7 @@ const STATUS_ATIVOS = new Set(['agendado', 'confirmado']);
 
 exports.lembretesAgendamento = onSchedule({ schedule: 'every 5 minutes', timeZone: 'America/Sao_Paulo', secrets: email.SEGREDOS_EMAIL }, async () => {
   await saloesPublicos.preencherUmaVez().catch((e) => logger.error('saloesPublicos', e.message));
+  await saloesPublicos.protegerUmaVez().catch((e) => logger.error('cadastroRestrito', e.message));
   const agora = Date.now();
   const snap = await db.collectionGroup('agendamentos')
     .where('data', '>', ts(agora))
