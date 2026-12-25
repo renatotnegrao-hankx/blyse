@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../core/config.dart';
 import '../core/link_salao.dart';
+import '../core/localizacao.dart' show fmtDistancia;
 import '../core/pacotes_service.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
@@ -446,7 +447,10 @@ class CartaoSalaoCliente extends StatelessWidget {
   final bool favorito;
   final VoidCallback onTap;
   final VoidCallback onFavoritar;
-  const CartaoSalaoCliente({super.key, required this.cfg, required this.favorito, required this.onTap, required this.onFavoritar});
+  /// Distância até a cliente (null quando a cliente ou o salão não têm localização).
+  final double? distanciaKm;
+  const CartaoSalaoCliente(
+      {super.key, required this.cfg, required this.favorito, required this.onTap, required this.onFavoritar, this.distanciaKm});
   @override
   Widget build(BuildContext context) {
     final img = cfg.capa ?? cfg.logo;
@@ -492,7 +496,11 @@ class CartaoSalaoCliente extends StatelessWidget {
                   ]),
                 ],
                 const SizedBox(height: 6),
-                SeloAberto(cfg: cfg),
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  SeloAberto(cfg: cfg),
+                  if (distanciaKm != null)
+                    Text(fmtDistancia(distanciaKm!), style: TextStyle(color: douradoTexto, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ]),
               ]),
             ),
             IconButton(

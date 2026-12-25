@@ -172,8 +172,11 @@ class MinhasBarbeariasPage extends StatefulWidget {
 }
 
 class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
-  // Blyse não é marketplace: a cliente só vê os salões que abriu pelo link/QR code (favoritos)
-  // ou onde já agendou. Cada salão é lido individualmente (as regras não deixam listar todos).
+  // Todos os salões ativos ficam visíveis para todas as clientes, com os mais próximos primeiro
+  // (posição do celular × localização marcada pelo salão em Empresa). Sem localização: favoritos e ordem alfabética.
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subTodos;
+  ({double lat, double lng})? _minhaPos;
+  bool _pedindoPos = false;
   final _subsSalao = <String, StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>>{};
   final _salaoPorId = <String, AppConfig>{};
   final _codigo = TextEditingController();
@@ -247,7 +250,64 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
       salaoDoLinkPendente.value = null;
       WidgetsBinding.instance.addPostFrameCallback((_) => _abrirPorCodigo(pendente));
     }
+    _subTodos = db.collection('barbearias').limit(500).snapshots().listen(
+      (q) {
+        if (!mounted) return;
+        setState(() {
+          for (final d in q.docs) {
+            if (d.data()['demo'] == true) continue;
+            _salaoPorId[d.id] = AppConfig.fromMap(d.id, d.data());
+          }
+        });
+      },
+      onError: (_) {},
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pegarPosicao());
   }
+
+  /// Pega a posição da cliente para ordenar os salões pelos mais próximos.
+  /// Sem [avisar], falha em silêncio (a lista continua em ordem alfabética).
+  Future<void> _pegarPosicao({bool avisar = false}) async {
+    if (_pedindoPos) return;
+    setState(() => _pedindoPos = true);
+    try {
+      final p = await posicaoAtual();
+      if (mounted) setState(() => _minhaPos = (lat: p.latitude, lng: p.longitude));
+    } catch (e) {
+      if (avisar && mounted) aviso(context, e is String ? e : 'Não foi possível pegar a sua localização.');
+    } finally {
+      if (mounted) setState(() => _pedindoPos = false);
+    }
+  }
+
+  double? _distancia(AppConfig b) {
+    final p = _minhaPos;
+    if (p == null || b.lat == null || b.lng == null) return null;
+    return distanciaKm(p.lat, p.lng, b.lat!, b.lng!);
+  }
+
+  /// Mais próximos primeiro; salões sem localização marcada vão para o fim, em ordem alfabética.
+  int _porProximidade(AppConfig a, AppConfig b) {
+    final da = _distancia(a), dbb = _distancia(b);
+    if (da != null && dbb != null) return da.compareTo(dbb);
+    if (da != null) return -1;
+    if (dbb != null) return 1;
+    return a.nome.toLowerCase().compareTo(b.nome.toLowerCase());
+  }
+
+  /// Título da lista de salões, com o atalho para ativar a localização.
+  Widget _tituloSaloes(String t) => Padding(
+        padding: const EdgeInsets.only(top: 18, bottom: 8),
+        child: Row(children: [
+          Expanded(child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: textoApp))),
+          if (_minhaPos == null)
+            TextButton.icon(
+              onPressed: _pedindoPos ? null : () => _pegarPosicao(avisar: true),
+              icon: const Icon(Icons.my_location, size: 18),
+              label: Text('Ver mais próximos', style: TextStyle(color: douradoTexto, fontWeight: FontWeight.w700)),
+            ),
+        ]),
+      );
 
   // "Meus agendamentos" do Início: situação real de cada horário, lida dos salões onde o cliente agenda
   // (a cópia guardada em users.ultimos não sabe se o horário foi cancelado ou concluído depois).
@@ -273,6 +333,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
 
   @override
   void dispose() {
+    _subTodos?.cancel();
     for (final s in _subsAg.values) {
       s.cancel();
     }
@@ -469,6 +530,8 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
                   const SizedBox(height: 3),
                   Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     SeloAberto(cfg: b),
+                    if (_distancia(b) != null)
+                      Text(fmtDistancia(_distancia(b)!), style: TextStyle(color: douradoTexto, fontWeight: FontWeight.w700, fontSize: 12.5)),
                   ]),
                   if (b.endereco.isNotEmpty)
                     Text(b.endereco, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: textoSuave, fontSize: 12.5)),
@@ -525,8 +588,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
             b.nome.toLowerCase().contains(q) ||
             b.endereco.toLowerCase().contains(q) ||
             (_servPorBid[b.id] ?? const <Doc>[]).any((d) => servicoValido(d) && casa(d)))
-        .toList()
-      ..sort((a, b) => (favoritas.contains(a.id) ? 0 : 1).compareTo(favoritas.contains(b.id) ? 0 : 1));
+        .toList();
     final destaques = <(AppConfig, Doc)>[
       for (final b in conhecidas)
         for (final d in _servPorBid[b.id] ?? const <Doc>[])
@@ -618,15 +680,16 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
               ] else if (_grupo.isNotEmpty && conhecidas.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 14),
-                  child: Text('Seus salões ainda não têm serviços de $_grupo.', style: TextStyle(color: textoSuave)),
+                  child: Text('Os salões ainda não têm serviços de $_grupo.', style: TextStyle(color: textoSuave)),
                 ),
               if (saloes.isNotEmpty) ...[
-                titulo(saloes.length == 1 ? 'Meu salão' : 'Meus salões'),
+                _tituloSaloes(_minhaPos != null ? 'Salões perto de você' : 'Salões no Blyse'),
                 for (final b in saloes)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: CartaoSalaoCliente(
                       cfg: b,
+                      distanciaKm: _distancia(b),
                       favorito: favoritas.contains(b.id),
                       onTap: () => widget.aoAbrir(b.id),
                       onFavoritar: () => favoritar(b.id, widget.dados, !favoritas.contains(b.id)),
@@ -635,7 +698,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
               ] else if (q.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 18),
-                  child: Text('Nada encontrado para "$_busca" nos seus salões.', textAlign: TextAlign.center, style: TextStyle(color: textoSuave)),
+                  child: Text('Nada encontrado para "$_busca" nos salões.', textAlign: TextAlign.center, style: TextStyle(color: textoSuave)),
                 ),
               const SizedBox(height: 4),
               _adicionarSalao(destaque: conhecidas.isEmpty),
@@ -651,6 +714,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
     final agendar = _aba == 1;
     final favs = conhecidas.where((b) => favoritas.contains(b.id)).toList();
     final outras = conhecidas.where((b) => !favoritas.contains(b.id)).toList();
+    final perto = _minhaPos != null;
     return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
       if (!agendar) AvisosRespostas(uid: auth.currentUser!.uid, todasBarbearias: true),
       Padding(
@@ -671,7 +735,10 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
         for (final b in favs) _item(b, true),
       ],
       if (outras.isNotEmpty) ...[
-        const Secao('Onde já agendei'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: _tituloSaloes(perto ? 'Salões perto de você' : 'Outros salões no Blyse'),
+        ),
         for (final b in outras) _item(b, false),
       ],
       if (conhecidas.isNotEmpty) _adicionarSalao(destaque: false),
@@ -719,7 +786,7 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
         builder: (c) {
           final ultimosIds = ((widget.dados['ultimos'] as List?) ?? const []).whereType<Map>().map((e) => str(e['bid']));
           _acompanharSaloes({...favoritas, ...ultimosIds});
-          final todas = _salaoPorId.values.where((b) => b.ativa).toList()..sort((a, b) => a.nome.compareTo(b.nome));
+          final todas = _salaoPorId.values.where((b) => b.ativa).toList()..sort(_porProximidade);
           final porId = {for (final b in todas) b.id: b};
           final ultimos = ((widget.dados['ultimos'] as List?) ?? const [])
               .whereType<Map>()

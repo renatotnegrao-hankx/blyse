@@ -229,13 +229,9 @@ service cloud.firestore {
     }
 
     match /barbearias/{bid} {
-      // Blyse NÃO é marketplace: a cliente abre um salão pelo link/QR code dele (leitura de UM salão).
-      // Listar salões só para o administrador, para o próprio dono (donoUid) e para quem procura
-      // salão que oferece aluguel de cadeira/espaço (aluguelCadeiras == true).
+      // Os salões ficam visíveis para todas as clientes logadas (lista com os mais próximos primeiro no app).
       allow get: if logado();
-      allow list: if adminSistema()
-        || (logado() && resource.data.donoUid == request.auth.uid)
-        || (logado() && resource.data.get('aluguelCadeiras', false) == true);
+      allow list: if logado();
       // Nova barbearia: no máximo 31 dias de teste e sem assinatura
       // Demonstração: barbearia marcada demo=true, com teste curto, separada das reais.
       allow create: if logado() && request.resource.data.donoUid == request.auth.uid

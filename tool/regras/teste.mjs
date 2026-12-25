@@ -48,10 +48,10 @@ const amanha10 = Math.floor((agora + D) / 3600e3) * 3600e3;
 
 // ---------- Blyse não é marketplace ----------
 await caso('Cliente abre UM salão pelo link (leitura do documento)', () => assertSucceeds(getDoc(doc(cli1, 'barbearias/B1'))));
-await caso('Cliente NÃO lista todos os salões', () => assertFails(getDocs(collection(cli1, 'barbearias'))));
+await caso('Cliente lista os salões (vitrine com os mais próximos)', () => assertSucceeds(getDocs(collection(cli1, 'barbearias'))));
 await caso('Dono lista só os próprios salões', () => assertSucceeds(getDocs(query(collection(dono, 'barbearias'), where('donoUid', '==', 'u_dono')))));
 await caso('Profissional lista salões que alugam espaço', () => assertSucceeds(getDocs(query(collection(barb, 'barbearias'), where('aluguelCadeiras', '==', true)))));
-await caso('Ninguém lista salões filtrando por outro dono', () => assertFails(getDocs(query(collection(cli1, 'barbearias'), where('donoUid', '==', 'u_dono')))));
+await caso('Visitante sem conta NÃO lista salões', () => assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'barbearias'))));
 
 // ---------- Cobrança ----------
 await caso('Dono NÃO consegue se dar assinatura', () => assertFails(updateDoc(doc(dono, 'barbearias/B1'), { assinaturaAte: ts(agora + 365 * D) })));
