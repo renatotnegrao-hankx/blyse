@@ -1755,7 +1755,7 @@ class _MovimentoDoDia extends StatelessWidget {
 }
 
 
-/// Link e QR code do salão (o Blyse não tem vitrine pública: as clientes chegam por aqui).
+/// Link e QR code do salão (leva a cliente direto a ele).
 class _LinkAgendamentoPage extends StatelessWidget {
   const _LinkAgendamentoPage();
   @override

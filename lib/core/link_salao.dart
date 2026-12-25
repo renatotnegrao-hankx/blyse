@@ -53,7 +53,7 @@ class LinkAgendamentoCard extends StatelessWidget {
             const Expanded(child: Text('Link de agendamento das suas clientes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           ]),
           const SizedBox(height: 6),
-          Text('O Blyse não mostra seu salão numa vitrine pública: suas clientes agendam pelo seu link ou pelo QR code. '
+          Text('Seu salão aparece na lista do Blyse, e suas clientes também chegam direto pelo seu link ou QR code. '
               'Coloque no Instagram, no WhatsApp e no balcão.', style: TextStyle(color: textoSuave)),
           const SizedBox(height: 12),
           Center(
