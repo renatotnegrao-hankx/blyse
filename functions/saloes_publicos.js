@@ -2,13 +2,7 @@
 // O cadastro completo (CNPJ, Pix, assinatura etc.) continua em barbearias/{bid} e não pode ser listado.
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const admin = require('firebase-admin');
-
-const CAMPOS = ['nome', 'telefone', 'endereco', 'lat', 'lng', 'logoB64', 'capaB64', 'abre', 'fecha', 'intervalo', 'dias',
-  'antecedenciaCancelHoras', 'trialAte', 'assinaturaAte']; // as duas datas dizem se o salão está ativo
-
-function dadosPublicos(salao) {
-  return Object.fromEntries(CAMPOS.filter((c) => salao[c] !== undefined).map((c) => [c, salao[c]]));
-}
+const { dadosPublicos } = require('./saloes_publicos_campos');
 
 async function publicar(bid, salao) {
   const ref = admin.firestore().doc(`saloesPublicos/${bid}`);
@@ -32,4 +26,4 @@ const atualizarSalaoPublico = onDocumentWritten({ document: 'barbearias/{bid}', 
   await publicar(event.params.bid, atual.exists ? atual.data() : null);
 });
 
-module.exports = { dadosPublicos, preencherUmaVez, atualizarSalaoPublico };
+module.exports = { preencherUmaVez, atualizarSalaoPublico };
