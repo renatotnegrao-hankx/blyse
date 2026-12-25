@@ -13,6 +13,7 @@ const crypto = require('crypto');
 admin.initializeApp();
 const db = admin.firestore();
 const email = require('./email'); // depois do initializeApp
+const saloesPublicos = require('./saloes_publicos');
 const PACOTE = 'br.com.blyse.app';
 const TOPICO = 'play-billing'; // tópico Pub/Sub das notificações em tempo real (RTDN) do Play Console
 
@@ -332,6 +333,7 @@ const TEXTO_ANTES = { 15: '15 minutos', 30: '30 minutos', 60: '1 hora', 120: '2 
 const STATUS_ATIVOS = new Set(['agendado', 'confirmado']);
 
 exports.lembretesAgendamento = onSchedule({ schedule: 'every 5 minutes', timeZone: 'America/Sao_Paulo', secrets: email.SEGREDOS_EMAIL }, async () => {
+  await saloesPublicos.preencherUmaVez().catch((e) => logger.error('saloesPublicos', e.message));
   const agora = Date.now();
   const snap = await db.collectionGroup('agendamentos')
     .where('data', '>', ts(agora))
@@ -405,6 +407,7 @@ exports.lembretesAgendamento = onSchedule({ schedule: 'every 5 minutes', timeZon
 // Pagamento antecipado pelo app (Mercado Pago)
 Object.assign(exports, require('./mercadopago'));
 Object.assign(exports, require('./whatsapp'));
+exports.atualizarSalaoPublico = saloesPublicos.atualizarSalaoPublico;
 
 // E-mail de confirmação do agendamento (lembretes por e-mail saem no agendador acima)
 exports.emailAgendamento = email.emailAgendamento;

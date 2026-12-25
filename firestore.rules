@@ -228,10 +228,18 @@ service cloud.firestore {
       allow read: if logado() && resource.data.clienteUid == request.auth.uid;
     }
 
+    // Vitrine: só dados públicos, gravados pelo servidor.
+    match /saloesPublicos/{bid} {
+      allow read: if logado();
+      allow write: if false;
+    }
+
     match /barbearias/{bid} {
-      // Os salões ficam visíveis para todas as clientes logadas (lista com os mais próximos primeiro no app).
+      // O cadastro completo não é listado: a lista de salões do app vem de saloesPublicos.
       allow get: if logado();
-      allow list: if logado();
+      allow list: if adminSistema()
+        || (logado() && resource.data.donoUid == request.auth.uid)
+        || (logado() && resource.data.get('aluguelCadeiras', false) == true);
       // Nova barbearia: no máximo 31 dias de teste e sem assinatura
       // Demonstração: barbearia marcada demo=true, com teste curto, separada das reais.
       allow create: if logado() && request.resource.data.donoUid == request.auth.uid

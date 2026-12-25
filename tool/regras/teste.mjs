@@ -48,7 +48,9 @@ const amanha10 = Math.floor((agora + D) / 3600e3) * 3600e3;
 
 // ---------- Blyse não é marketplace ----------
 await caso('Cliente abre UM salão pelo link (leitura do documento)', () => assertSucceeds(getDoc(doc(cli1, 'barbearias/B1'))));
-await caso('Cliente lista os salões (vitrine com os mais próximos)', () => assertSucceeds(getDocs(collection(cli1, 'barbearias'))));
+await caso('Cliente lista a vitrine de salões', () => assertSucceeds(getDocs(collection(cli1, 'saloesPublicos'))));
+await caso('Cliente NÃO lista o cadastro completo dos salões', () => assertFails(getDocs(collection(cli1, 'barbearias'))));
+await caso('Ninguém grava na vitrine pelo app', () => assertFails(setDoc(doc(dono, 'saloesPublicos/B1'), { nome: 'x' })));
 await caso('Dono lista só os próprios salões', () => assertSucceeds(getDocs(query(collection(dono, 'barbearias'), where('donoUid', '==', 'u_dono')))));
 await caso('Profissional lista salões que alugam espaço', () => assertSucceeds(getDocs(query(collection(barb, 'barbearias'), where('aluguelCadeiras', '==', true)))));
 await caso('Visitante sem conta NÃO lista salões', () => assertFails(getDocs(collection(env.unauthenticatedContext().firestore(), 'barbearias'))));

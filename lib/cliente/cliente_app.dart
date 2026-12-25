@@ -250,12 +250,12 @@ class _MinhasBarbeariasPageState extends State<MinhasBarbeariasPage> {
       salaoDoLinkPendente.value = null;
       WidgetsBinding.instance.addPostFrameCallback((_) => _abrirPorCodigo(pendente));
     }
-    _subTodos = db.collection('barbearias').limit(500).snapshots().listen(
+    _subTodos = db.collection('saloesPublicos').limit(500).snapshots().listen(
       (q) {
         if (!mounted) return;
         setState(() {
           for (final d in q.docs) {
-            if (d.data()['demo'] == true) continue;
+            if (_subsSalao.containsKey(d.id)) continue; // já tem o cadastro completo
             _salaoPorId[d.id] = AppConfig.fromMap(d.id, d.data());
           }
         });
