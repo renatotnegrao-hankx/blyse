@@ -73,6 +73,20 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "chats",
+      "fieldPath": "iaAguardandoDesde",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
       "collectionGroup": "agendamentos",
       "fieldPath": "clienteUid",
       "indexes": [

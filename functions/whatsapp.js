@@ -12,15 +12,18 @@
 //    salão e agenda, cancela ou consulta horários/pacotes pelas mesmas regras do app
 //    (travas de horário, aceite da profissional ou aceite automático).
 //    Pedir uma pessoa, ou o salão responder pelo app, pausa a IA naquela conversa por 12 horas.
+//    Cliente sem responder à IA por 10 minutos: a conversa é encerrada e a próxima mensagem começa uma nova.
 // 4) O salão responde pelo Atendimento do app → o servidor envia pelo WhatsApp.
 // 5) Profissional aceita/recusa um horário marcado pelo WhatsApp → o cliente recebe o aviso no WhatsApp.
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineSecret } = require('firebase-functions/params');
 const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { escolherNumero, textoDaMensagem, contatosDaAgenda, conversasDoHistorico } = require('./whatsapp_coexistencia');
+const { ESPERA_MS, MSG_ENCERRAMENTO, deveEncerrar } = require('./whatsapp_inatividade');
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -193,7 +196,10 @@ async function responder(bid, chatId, para, texto, origem) {
   const chat = col(bid, 'chats').doc(chatId);
   const batch = db.batch();
   batch.set(chat.collection('msgs').doc(), { texto, deAdmin: true, origem, enviadoWhatsapp: true, em: FieldValue.serverTimestamp() });
-  batch.set(chat, { ultimaMsg: texto, atualizadoEm: FieldValue.serverTimestamp() }, { merge: true });
+  batch.set(chat, {
+    ultimaMsg: texto, atualizadoEm: FieldValue.serverTimestamp(),
+    ...(origem === 'ia' ? { iaAguardandoDesde: FieldValue.serverTimestamp() } : {}), // começa a contar os 10 minutos
+  }, { merge: true });
   await batch.commit();
 }
 
@@ -432,6 +438,7 @@ async function receber(bid, m, nomePerfil) {
   batch.set(chat, {
     clienteUid: chatId, canal: 'whatsapp', whatsapp: para, ...(nomePerfil ? { clienteNome: nomePerfil } : {}),
     ultimaMsg: texto, atualizadoEm: FieldValue.serverTimestamp(), naoLidasAdmin: FieldValue.increment(1), ultimaDoClienteEm: FieldValue.serverTimestamp(),
+    iaAguardandoDesde: FieldValue.delete(),
   }, { merge: true });
   await batch.commit();
 
@@ -514,7 +521,12 @@ function instrucoes(b, nomeCliente) {
 }
 
 async function historico(bid, chatId) {
-  const s = await col(bid, 'chats').doc(chatId).collection('msgs').orderBy('em', 'desc').limit(20).get();
+  const chat = col(bid, 'chats').doc(chatId);
+  // só a conversa atual: o que veio antes do último encerramento não vai para a IA
+  const desde = (await chat.get()).data()?.sessaoDesde;
+  let consulta = chat.collection('msgs').orderBy('em', 'desc');
+  if (desde) consulta = consulta.where('em', '>', desde);
+  const s = await consulta.limit(20).get();
   const msgs = [];
   for (const d of s.docs.reverse()) {
     const role = d.data().deAdmin ? 'assistant' : 'user';
@@ -755,5 +767,30 @@ exports.waAvisarCliente = onDocumentUpdated({ document: 'barbearias/{bid}/agenda
     await responder(event.params.bid, d.clienteUid, d.clienteUid.slice(3), texto, 'sistema');
   } catch (e) {
     logger.warn('waAvisarCliente', event.params.bid, e.message); // fora da janela de 24 h: o aviso fica para o salão
+  }
+});
+
+// ---------- 6) encerrar por falta de resposta ----------
+exports.waEncerrarInativas = onSchedule({ schedule: 'every 1 minutes', region: REGIAO, secrets: SEGREDOS }, async () => {
+  const limite = Timestamp.fromMillis(Date.now() - ESPERA_MS);
+  const paradas = await db.collectionGroup('chats').where('iaAguardandoDesde', '<=', limite).limit(200).get();
+  for (const d of paradas.docs) {
+    const bid = d.ref.parent.parent.id;
+    try {
+      // relê dentro da transação: o cliente pode ter acabado de responder
+      const encerrar = await db.runTransaction(async (t) => {
+        const c = (await t.get(d.ref)).data() || {};
+        if (!c.iaAguardandoDesde || c.iaAguardandoDesde.toMillis() > limite.toMillis()) return false;
+        const sim = deveEncerrar(c, Date.now());
+        t.update(d.ref, { iaAguardandoDesde: FieldValue.delete(), ...(sim ? { sessaoDesde: FieldValue.serverTimestamp() } : {}) });
+        return sim;
+      });
+      if (!encerrar) continue;
+      const b = (await db.doc(`barbearias/${bid}`).get()).data() || {};
+      if (b.atendenteIA !== true || !temAtendente(b)) continue;
+      await responder(bid, d.id, d.id.slice(3), MSG_ENCERRAMENTO, 'sistema');
+    } catch (e) {
+      logger.warn('waEncerrarInativas', bid, e.message);
+    }
   }
 });
