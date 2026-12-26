@@ -11,7 +11,7 @@
 // 3) Atendente inteligente ligado (Premium ou teste grátis): a IA responde com os dados reais da
 //    salão e agenda, cancela ou consulta horários/pacotes pelas mesmas regras do app
 //    (travas de horário, aceite da profissional ou aceite automático).
-//    Pedir uma pessoa, ou o salão responder pelo app, pausa a IA naquela conversa por 12 horas.
+//    A IA continua respondendo mesmo depois de pedirem uma pessoa ou de o salão responder.
 //    Cliente sem responder à IA por 10 minutos: a conversa é encerrada e a próxima mensagem começa uma nova.
 //    IA chamou uma pessoa e ninguém do salão respondeu em 10 minutos: a IA volta a atender.
 // 4) O salão responde pelo Atendimento do app → o servidor envia pelo WhatsApp.
@@ -338,7 +338,7 @@ exports.whatsappWebhook = onRequest({ region: REGIAO, secrets: SEGREDOS, timeout
         const phoneNumberId = v.metadata?.phone_number_id;
         if (!phoneNumberId) continue;
         // salão que usa o app WhatsApp Business no mesmo número (coexistência): o que ela responde
-        // pelo celular chega como "eco" — vai para o Atendimento e a IA fica quieta nessa conversa.
+        // pelo celular chega como "eco" — vai para o Atendimento (a IA continua respondendo).
         if (mudanca.field === 'smb_message_echoes' && Array.isArray(v.message_echoes)) {
           const mp = await db.doc(`whatsappNumeros/${phoneNumberId}`).get();
           if (mp.exists) for (const m of v.message_echoes) await eco(mp.data().barbeariaId, m);
@@ -446,11 +446,7 @@ async function receber(bid, m, nomePerfil) {
   const b = (await db.doc(`barbearias/${bid}`).get()).data() || {};
   if (b.atendenteIA !== true || !temAtendente(b) || !configurado(ANTHROPIC_API_KEY)) return;
   const c = (await chat.get()).data() || {};
-  if (c.humanoAte && c.humanoAte.toMillis() > Date.now()) { // uma pessoa está atendendo
-    // começa a contar os 10 minutos: se o salão não responder, a IA volta (ver waVoltarIA)
-    if (!c.esperandoPessoaDesde) await chat.set({ esperandoPessoaDesde: FieldValue.serverTimestamp() }, { merge: true });
-    return;
-  }
+  // a IA responde sempre, mesmo que alguém do salão já tenha entrado na conversa
   if (!(await reservarResposta(bid))) {
     // limite do mês: a conversa fica para o salão responder pelo Atendimento
     await chat.set({ precisaHumano: true }, { merge: true });
@@ -744,7 +740,7 @@ exports.waEnviarResposta = onDocumentCreated({ document: 'barbearias/{bid}/chats
   try {
     await enviarTexto(bid, cid.slice(3), m.texto || '');
     await event.data.ref.update({ enviadoWhatsapp: true });
-    // uma pessoa assumiu: a IA fica quieta nesta conversa por um tempo
+    // uma pessoa respondeu: tira o aviso de que o cliente está esperando
     await col(bid, 'chats').doc(cid).set({ humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: false, esperandoPessoaDesde: FieldValue.delete() }, { merge: true });
   } catch (e) {
     logger.error('waEnviarResposta', bid, e.message);
