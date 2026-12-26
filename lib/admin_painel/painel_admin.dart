@@ -537,6 +537,9 @@ class _AlugueisState extends State<_Alugueis> {
         chave: _chave(bid),
       );
 
+  final _fiscais = <String, Future<void>>{};
+  final _dadosFiscais = <String, Map<String, dynamic>>{};
+
   @override
   Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: db.collection('barbearias').snapshots(),
@@ -548,7 +551,15 @@ class _AlugueisState extends State<_Alugueis> {
               if (s.hasError) return ErroTela(s.error);
               if (!s.hasData || !sb.hasData) return const Center(child: CircularProgressIndicator());
               final barbs = sb.data!.docs.where((d) => d.data()['demo'] != true).toList();
-              final cfg = {for (final d in barbs) d.id: AppConfig.fromMap(d.id, d.data())};
+              // CNPJ e razão social ficam na área restrita de cada salão
+              for (final d in barbs) {
+                _fiscais.putIfAbsent(d.id, () => d.reference.collection('restrito').doc('dados').get().then((r) {
+                      if (mounted) setState(() => _dadosFiscais[d.id] = r.data() ?? {});
+                    }).catchError((_) {
+                      _fiscais.remove(d.id);
+                    }));
+              }
+              final cfg = {for (final d in barbs) d.id: AppConfig.fromMap(d.id, {...d.data(), ...?_dadosFiscais[d.id]})};
               final lanc = {for (final d in sf.data?.docs ?? <Doc>[]) d.id: d.data()};
               // aluguéis confirmados no mês, por salão
               final porBarb = <String, List<Map<String, dynamic>>>{};

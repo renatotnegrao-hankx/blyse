@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -96,21 +97,25 @@ class _ConfigPageState extends State<ConfigPage> {
   Future<void> _salvar() async {
     setState(() => _salvando = true);
     try {
-      await configRef.update({
+      final lote = db.batch();
+      lote.update(configRef, {
         'nome': _nome.text.trim().isEmpty ? 'Blyse' : _nome.text.trim(),
         'telefone': _tel.text.trim(),
         'endereco': _end.text.trim(),
-        'cnpj': _cnpj.text.trim(),
-        'razaoSocial': _razao.text.trim(),
         'abre': _abre.text.trim(),
         'fecha': _fecha.text.trim(),
         'intervalo': int.tryParse(_intervalo.text.trim()) ?? 30,
         'antecedenciaCancelHoras': (int.tryParse(_antecedencia.text.trim()) ?? 0).clamp(0, 72),
         'dias': _dias..sort(),
+      });
+      lote.set(configRef.collection('restrito').doc('dados'), {
+        'cnpj': _cnpj.text.trim(),
+        'razaoSocial': _razao.text.trim(),
         'chavePix': _chavePix.text.trim(),
         'pixNome': _pixNome.text.trim(),
         'pixCidade': _pixCidade.text.trim(),
-      });
+      }, SetOptions(merge: true));
+      await lote.commit();
       if (mounted) aviso(context, 'Configurações salvas.');
     } catch (e) {
       if (mounted) aviso(context, 'Erro ao salvar: $e');

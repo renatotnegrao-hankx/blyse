@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -372,6 +373,47 @@ class AppConfig {
   }
 }
 
+/// Cadastro do salão junto com a área restrita (CNPJ, Pix, conta de pagamento).
+/// Quem não é da equipe não tem acesso à área restrita e recebe só o cadastro.
+Stream<AppConfig> streamSalao(String id) {
+  final ref = db.collection('barbearias').doc(id);
+  final subs = <StreamSubscription>[];
+  late final StreamController<AppConfig> saida;
+  saida = StreamController<AppConfig>.broadcast(
+    onListen: () {
+      DocumentSnapshot<Map<String, dynamic>>? salao;
+      final restritos = <String, Map<String, dynamic>>{};
+      void emitir() {
+        final s = salao;
+        // espera tudo chegar: a tela de configurações não pode abrir com o Pix em branco
+        if (s == null || restritos.length < 2) return;
+        saida.add(AppConfig.fromMap(s.id, s.exists ? {...s.data()!, for (final m in restritos.values) ...m} : null));
+      }
+
+      subs.add(ref.snapshots().listen((s) {
+        salao = s;
+        emitir();
+      }, onError: saida.addError));
+      for (final nome in ['dados', 'pagamento']) {
+        subs.add(ref.collection('restrito').doc(nome).snapshots().listen((s) {
+          restritos[nome] = s.data() ?? {};
+          emitir();
+        }, onError: (_) {
+          restritos[nome] = {};
+          emitir();
+        }));
+      }
+    },
+    onCancel: () {
+      for (final s in subs) {
+        s.cancel();
+      }
+      subs.clear();
+    },
+  );
+  return saida.stream;
+}
+
 class ConfigScope extends InheritedWidget {
   final AppConfig config;
   const ConfigScope({super.key, required this.config, required super.child});
@@ -389,9 +431,17 @@ class ConfigScope extends InheritedWidget {
 /// para que qualquer tela consiga ler nome, logo e horários.
 final barbeariaAtual = ValueNotifier<String>('');
 
-class RaizConfig extends StatelessWidget {
+class RaizConfig extends StatefulWidget {
   final Widget child;
   const RaizConfig({super.key, required this.child});
+  @override
+  State<RaizConfig> createState() => _RaizConfigState();
+}
+
+class _RaizConfigState extends State<RaizConfig> {
+  String _id = '';
+  Stream<AppConfig>? _salao;
+  Widget get child => widget.child;
 
   @override
   Widget build(BuildContext context) {
@@ -399,10 +449,14 @@ class RaizConfig extends StatelessWidget {
       valueListenable: barbeariaAtual,
       builder: (c, id, _) {
         if (id.isEmpty) return ConfigScope(config: AppConfig.padrao(), child: child);
-        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: db.collection('barbearias').doc(id).snapshots(),
+        if (id != _id) {
+          _id = id;
+          _salao = streamSalao(id);
+        }
+        return StreamBuilder<AppConfig>(
+          stream: _salao,
           builder: (c, s) {
-            final cfg = s.hasData ? AppConfig.fromSnap(s.data!) : AppConfig.padrao();
+            final cfg = s.data ?? AppConfig.padrao();
             if (cfg.existe && temaAtual.value != cfg.tema) {
               WidgetsBinding.instance.addPostFrameCallback((_) => temaAtual.value = cfg.tema);
             }
@@ -436,12 +490,12 @@ class BarbeariaScope extends StatefulWidget {
 }
 
 class _BarbeariaScopeState extends State<BarbeariaScope> {
-  late Stream<DocumentSnapshot<Map<String, dynamic>>> _doc = db.collection('barbearias').doc(widget.id).snapshots();
+  late Stream<AppConfig> _doc = streamSalao(widget.id);
 
   @override
   void didUpdateWidget(BarbeariaScope old) {
     super.didUpdateWidget(old);
-    if (old.id != widget.id) _doc = db.collection('barbearias').doc(widget.id).snapshots();
+    if (old.id != widget.id) _doc = streamSalao(widget.id);
   }
 
   @override
@@ -455,10 +509,10 @@ class _BarbeariaScopeState extends State<BarbeariaScope> {
     }
     final raiz = ConfigScope.of(context);
     if (raiz.existe && raiz.id == id) return widget.builder(context, raiz);
-    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    return StreamBuilder<AppConfig>(
       stream: _doc,
       builder: (c, s) {
-        final cfg = s.hasData ? AppConfig.fromSnap(s.data!) : AppConfig.padrao();
+        final cfg = s.data ?? AppConfig.padrao();
         if (!cfg.existe) return widget.builder(c, AppConfig.padrao());
         return ConfigScope(config: cfg, child: Builder(builder: (c2) => widget.builder(c2, cfg)));
       },

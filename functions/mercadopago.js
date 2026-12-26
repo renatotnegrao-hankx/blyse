@@ -165,8 +165,9 @@ exports.mpOauthRetorno = onRequest({ region: REGIAO, secrets: SEGREDOS }, async 
       conta = eu.email || eu.nickname || '';
     } catch (_) {}
     await db.doc(`barbearias/${dados.bid}`).update({
-      mpConectado: true, mpReconectar: false, mpConta: conta, mpUserId: String(j.user_id || ''), mpConectadoEm: FieldValue.serverTimestamp(),
+      mpConectado: true, mpReconectar: false, mpConectadoEm: FieldValue.serverTimestamp(),
     });
+    await db.doc(`barbearias/${dados.bid}/restrito/pagamento`).set({ mpConta: conta, mpUserId: String(j.user_id || '') });
     return fim(true, conta ? `Conta ${conta} conectada.` : 'Conta conectada.');
   } catch (e) {
     logger.error('mpOauthRetorno', e.message);
@@ -179,7 +180,8 @@ exports.mpDesconectar = onCall({ region: REGIAO, secrets: SEGREDOS }, async (req
   const bid = String(req.data?.barbeariaId || '');
   await exigirDono(req.auth.uid, bid);
   await refPrivado(bid).delete();
-  await db.doc(`barbearias/${bid}`).update({ mpConectado: false, mpConta: '', mpUserId: '', pagamentoApp: 'desligado' });
+  await db.doc(`barbearias/${bid}/restrito/pagamento`).delete();
+  await db.doc(`barbearias/${bid}`).update({ mpConectado: false, pagamentoApp: 'desligado' });
   return { ok: true };
 });
 
