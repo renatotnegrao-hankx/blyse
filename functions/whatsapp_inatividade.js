@@ -4,9 +4,10 @@ const MSG_ENCERRAMENTO = 'Como não tivemos resposta, encerrei este atendimento.
 
 const MSG_RETORNO = 'O pessoal do salão não conseguiu responder agora, então voltei a atender você. Se quiser, é só me dizer como posso ajudar. 🙂';
 
-/** A IA chamou uma pessoa e ninguém do salão respondeu a tempo. */
+/** O cliente está esperando uma pessoa (chamada pela IA ou que já atendia) e ninguém do salão respondeu a tempo. */
 function deveVoltarIA(chat, agora) {
-  return chat.precisaHumano === true && !!chat.esperandoPessoaDesde && agora - chat.esperandoPessoaDesde.toMillis() >= ESPERA_MS;
+  const comPessoa = chat.precisaHumano === true || (!!chat.humanoAte && chat.humanoAte.toMillis() > agora);
+  return comPessoa && !!chat.esperandoPessoaDesde && agora - chat.esperandoPessoaDesde.toMillis() >= ESPERA_MS;
 }
 
 /** Não encerra quando há uma pessoa do salão atendendo (ou sendo esperada). */

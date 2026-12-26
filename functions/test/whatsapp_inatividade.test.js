@@ -23,3 +23,8 @@ test('a IA volta quando ninguém do salão responde em 10 minutos', () => {
   assert.strictEqual(deveVoltarIA({ ...chat, esperandoPessoaDesde: t(agora - 9 * 60000) }, agora), false);
   assert.strictEqual(deveVoltarIA({ ...chat, precisaHumano: false }, agora), false);
 });
+test('a IA volta também quando o salão já tinha respondido e parou', () => {
+  const chat = { precisaHumano: false, humanoAte: t(agora + 3_600_000), esperandoPessoaDesde: t(agora - 10 * 60000) };
+  assert.strictEqual(deveVoltarIA(chat, agora), true);
+  assert.strictEqual(deveVoltarIA({ ...chat, esperandoPessoaDesde: undefined }, agora), false);
+});

@@ -446,7 +446,11 @@ async function receber(bid, m, nomePerfil) {
   const b = (await db.doc(`barbearias/${bid}`).get()).data() || {};
   if (b.atendenteIA !== true || !temAtendente(b) || !configurado(ANTHROPIC_API_KEY)) return;
   const c = (await chat.get()).data() || {};
-  if (c.humanoAte && c.humanoAte.toMillis() > Date.now()) return; // uma pessoa está atendendo
+  if (c.humanoAte && c.humanoAte.toMillis() > Date.now()) { // uma pessoa está atendendo
+    // começa a contar os 10 minutos: se o salão não responder, a IA volta (ver waVoltarIA)
+    if (!c.esperandoPessoaDesde) await chat.set({ esperandoPessoaDesde: FieldValue.serverTimestamp() }, { merge: true });
+    return;
+  }
   if (!(await reservarResposta(bid))) {
     // limite do mês: a conversa fica para o salão responder pelo Atendimento
     await chat.set({ precisaHumano: true }, { merge: true });
