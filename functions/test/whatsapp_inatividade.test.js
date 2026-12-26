@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { deveEncerrar } = require('../whatsapp_inatividade');
+const { deveEncerrar, deveVoltarIA } = require('../whatsapp_inatividade');
 
 const t = (ms) => ({ toMillis: () => ms });
 const agora = 3_600_000;
@@ -16,4 +16,10 @@ test('não encerra com atendimento humano', () => {
   const chat = { iaAguardandoDesde: t(0) };
   assert.strictEqual(deveEncerrar({ ...chat, precisaHumano: true }, agora), false);
   assert.strictEqual(deveEncerrar({ ...chat, humanoAte: t(agora + 1) }, agora), false);
+});
+test('a IA volta quando ninguém do salão responde em 10 minutos', () => {
+  const chat = { precisaHumano: true, esperandoPessoaDesde: t(agora - 10 * 60000) };
+  assert.strictEqual(deveVoltarIA(chat, agora), true);
+  assert.strictEqual(deveVoltarIA({ ...chat, esperandoPessoaDesde: t(agora - 9 * 60000) }, agora), false);
+  assert.strictEqual(deveVoltarIA({ ...chat, precisaHumano: false }, agora), false);
 });

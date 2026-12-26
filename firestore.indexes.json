@@ -74,6 +74,14 @@
   "fieldOverrides": [
     {
       "collectionGroup": "chats",
+      "fieldPath": "esperandoPessoaDesde",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "chats",
       "fieldPath": "iaAguardandoDesde",
       "indexes": [
         {

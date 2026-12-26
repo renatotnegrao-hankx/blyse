@@ -13,6 +13,7 @@
 //    (travas de horário, aceite da profissional ou aceite automático).
 //    Pedir uma pessoa, ou o salão responder pelo app, pausa a IA naquela conversa por 12 horas.
 //    Cliente sem responder à IA por 10 minutos: a conversa é encerrada e a próxima mensagem começa uma nova.
+//    IA chamou uma pessoa e ninguém do salão respondeu em 10 minutos: a IA volta a atender.
 // 4) O salão responde pelo Atendimento do app → o servidor envia pelo WhatsApp.
 // 5) Profissional aceita/recusa um horário marcado pelo WhatsApp → o cliente recebe o aviso no WhatsApp.
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
@@ -23,7 +24,7 @@ const { logger } = require('firebase-functions');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { escolherNumero, textoDaMensagem, contatosDaAgenda, conversasDoHistorico } = require('./whatsapp_coexistencia');
-const { ESPERA_MS, MSG_ENCERRAMENTO, deveEncerrar } = require('./whatsapp_inatividade');
+const { ESPERA_MS, MSG_ENCERRAMENTO, MSG_RETORNO, deveEncerrar, deveVoltarIA } = require('./whatsapp_inatividade');
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.firestore();
@@ -417,7 +418,7 @@ async function eco(bid, m) {
   const batch = db.batch();
   batch.set(chat.collection('msgs').doc(), { texto, deAdmin: true, origem: 'celular', enviadoWhatsapp: true, em: FieldValue.serverTimestamp() });
   batch.set(chat, { clienteUid: `wa_${m.to}`, canal: 'whatsapp', whatsapp: String(m.to), ultimaMsg: texto, atualizadoEm: FieldValue.serverTimestamp(),
-    humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS) }, { merge: true });
+    humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: false, esperandoPessoaDesde: FieldValue.delete() }, { merge: true });
   await batch.commit();
 }
 
@@ -456,7 +457,7 @@ async function receber(bid, m, nomePerfil) {
     if (resposta) await responder(bid, chatId, para, resposta, 'ia');
   } catch (e) {
     logger.error('atendente', bid, e.message);
-    await chat.set({ humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: true }, { merge: true });
+    await chat.set({ humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: true, esperandoPessoaDesde: FieldValue.serverTimestamp() }, { merge: true });
   }
 }
 
@@ -639,7 +640,7 @@ async function executar(bid, b, chatId, para, nome, e) {
   }
   if (nome === 'chamar_atendente') {
     await col(bid, 'chats').doc(chatId).set({
-      humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: true, motivoHumano: String(e.motivo || ''), naoLidasAdmin: FieldValue.increment(1),
+      humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: true, esperandoPessoaDesde: FieldValue.serverTimestamp(), motivoHumano: String(e.motivo || ''), naoLidasAdmin: FieldValue.increment(1),
     }, { merge: true });
     return { ok: true, aviso: 'O salão foi avisada e vai responder por aqui. Avise o cliente.' };
   }
@@ -740,7 +741,7 @@ exports.waEnviarResposta = onDocumentCreated({ document: 'barbearias/{bid}/chats
     await enviarTexto(bid, cid.slice(3), m.texto || '');
     await event.data.ref.update({ enviadoWhatsapp: true });
     // uma pessoa assumiu: a IA fica quieta nesta conversa por um tempo
-    await col(bid, 'chats').doc(cid).set({ humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: false }, { merge: true });
+    await col(bid, 'chats').doc(cid).set({ humanoAte: Timestamp.fromMillis(Date.now() + PAUSA_HUMANO_MS), precisaHumano: false, esperandoPessoaDesde: FieldValue.delete() }, { merge: true });
   } catch (e) {
     logger.error('waEnviarResposta', bid, e.message);
     await event.data.ref.update({ erroWhatsapp: 'Não foi enviado: fora da janela de 24 h do WhatsApp ou número desconectado.' }).catch(() => {});
@@ -791,6 +792,33 @@ exports.waEncerrarInativas = onSchedule({ schedule: 'every 1 minutes', region: R
       await responder(bid, d.id, d.id.slice(3), MSG_ENCERRAMENTO, 'sistema');
     } catch (e) {
       logger.warn('waEncerrarInativas', bid, e.message);
+    }
+  }
+});
+
+// ---------- 7) ninguém do salão respondeu: a IA volta ----------
+exports.waVoltarIA = onSchedule({ schedule: 'every 1 minutes', region: REGIAO, secrets: SEGREDOS }, async () => {
+  const limite = Timestamp.fromMillis(Date.now() - ESPERA_MS);
+  const esperando = await db.collectionGroup('chats').where('esperandoPessoaDesde', '<=', limite).limit(200).get();
+  for (const d of esperando.docs) {
+    const bid = d.ref.parent.parent.id;
+    try {
+      const b = (await db.doc(`barbearias/${bid}`).get()).data() || {};
+      const ligada = b.atendenteIA === true && temAtendente(b);
+      // relê dentro da transação: o salão pode ter acabado de responder
+      const voltar = await db.runTransaction(async (t) => {
+        const c = (await t.get(d.ref)).data() || {};
+        if (!c.esperandoPessoaDesde || c.esperandoPessoaDesde.toMillis() > limite.toMillis()) return false;
+        const sim = ligada && deveVoltarIA(c, Date.now());
+        t.update(d.ref, {
+          esperandoPessoaDesde: FieldValue.delete(),
+          ...(sim ? { humanoAte: FieldValue.delete(), precisaHumano: false, motivoHumano: FieldValue.delete(), sessaoDesde: FieldValue.serverTimestamp() } : {}),
+        });
+        return sim;
+      });
+      if (voltar) await responder(bid, d.id, d.id.slice(3), MSG_RETORNO, 'sistema');
+    } catch (e) {
+      logger.warn('waVoltarIA', bid, e.message);
     }
   }
 });
