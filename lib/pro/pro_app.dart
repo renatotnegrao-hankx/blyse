@@ -25,7 +25,7 @@ import '../core/pendentes.dart';
 import '../core/agenda_service.dart';
 import '../core/config.dart';
 import '../core/link_salao.dart';
-import '../core/perfil.dart' show BotaoTrocarPerfilDestaque, Perfil, perfilAtual, escolherPerfil, sairDaConta, salvarPerfilDaConta;
+import '../core/perfil.dart' show BotaoTrocarPerfilDestaque, Perfil, alternarTema, perfilAtual, escolherPerfil, sairDaConta, salvarPerfilDaConta;
 import '../core/planos.dart';
 import '../core/vinculos.dart';
 import '../core/demo.dart';
@@ -1201,6 +1201,15 @@ class _MenuProPageState extends State<MenuProPage> {
         const _TituloMenu('Ajustes'),
         CartaoMenu(cor: const Color(0xFF3AA64C), icone: Icons.storefront_outlined, titulo: 'Empresa', subtitulo: 'Dados, cores do app, horário de trabalho, bloqueios e recorrência', onTap: () => abrir('Empresa', const ConfigPage())),
         CartaoMenu(cor: const Color(0xFFD00072), icone: Icons.qr_code_2, titulo: 'Link de agendamento', subtitulo: 'Link e QR code para as suas clientes agendarem', onTap: () => abrir('Link de agendamento', const _LinkAgendamentoPage())),
+        Card(
+          child: SwitchListTile(
+            secondary: Icon(temaEscuro.value ? Icons.dark_mode : Icons.light_mode, color: douradoTexto),
+            title: const Text('Tema escuro', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Escolha entre o app claro ou escuro • fica salvo neste aparelho'),
+            value: temaEscuro.value,
+            onChanged: (_) => alternarTema(),
+          ),
+        ),
         const ItensConta(),
         if (_admin)
           CartaoMenu(cor: const Color(0xFF3F3F46), icone: Icons.admin_panel_settings_outlined, titulo: 'Painel do administrador', subtitulo: 'Salões, testes, assinaturas e cortesias', onTap: () => abrir('Painel do administrador', const AdminSistemaPage())),
