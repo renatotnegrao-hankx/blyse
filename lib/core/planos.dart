@@ -12,6 +12,8 @@ class PlanoBarbearia {
   const PlanoBarbearia(this.id, this.nome, this.limite, this.mensal, this.anual, {this.whatsapp = false});
   String get produtoMensal => 'blyse_${id}_mensal';
   String get produtoAnual => 'blyse_${id}_anual';
+  /// Meses de graça no plano anual em relação a 12 mensalidades (arredondado).
+  int get mesesGratisAnual => (12 - anual / mensal).round();
 }
 
 /// Oferta do Premium + WhatsApp à venda desde 23/12/2026 (false = esconder de novo).
@@ -19,10 +21,10 @@ class PlanoBarbearia {
 const oferecerPremiumWhatsapp = true;
 
 const planosBarbearia = [
-  PlanoBarbearia('basic', 'Starter', 1, 29.90, 269.90),
-  PlanoBarbearia('standard', 'Pro', 3, 49.90, 449.90),
-  PlanoBarbearia('premium', 'Premium', 10, 69.90, 699.90),
-  PlanoBarbearia('premium_wa', 'Premium + WhatsApp', 10, 99.90, 899.90, whatsapp: true),
+  PlanoBarbearia('basic', 'Starter', 1, 19.90, 199.90),
+  PlanoBarbearia('standard', 'Pro', 3, 39.90, 399.90),
+  PlanoBarbearia('premium', 'Premium', 10, 59.90, 599.90),
+  PlanoBarbearia('premium_wa', 'Premium + WhatsApp IA', 10, 79.90, 799.90, whatsapp: true),
 ];
 
 /// Respostas do atendente inteligente por mês (Premium + WhatsApp e teste grátis). Mesmo valor do servidor.

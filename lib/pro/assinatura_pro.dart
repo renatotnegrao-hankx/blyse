@@ -133,7 +133,8 @@ class _AssinaturaProPageState extends State<AssinaturaProPage> {
                 preco: _anual ? '${brl(p.anual)}/ano' : '${brl(p.mensal)}/mês',
                 detalhe: '${p.limite == 1 ? '1 profissional' : 'Até ${p.limite} profissionais'}'
                     '${p.whatsapp ? '\nAtendente inteligente no WhatsApp (até $limiteRespostasIA respostas/mês)' : ''}'
-                    '${_anual ? '\nequivale a ${brl(p.anual / 12)}/mês' : ''}',
+                    '${_anual ? '\nequivale a ${brl(p.anual / 12)}/mês' : ''}'
+                    '${_anual && p.mesesGratisAnual >= 1 ? ' • ganha ${p.mesesGratisAnual} ${p.mesesGratisAnual == 1 ? 'mês' : 'meses'}' : ''}',
                 selecionado: _plano == p.id,
                 selo: atual?.id == p.id ? 'SEU PLANO' : (p.id == 'standard' ? 'MAIS ESCOLHIDO' : (p.whatsapp ? 'COM IA' : null)),
                 onTap: () => setState(() => _plano = p.id),
